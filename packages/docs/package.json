@@ -13,11 +13,11 @@
     "screenshots": "node scripts/screenshots.ts"
   },
   "devDependencies": {
-    "mermaid": "^12.3.0",
-    "playwright-core": "^1.65.1",
-    "sharp": "^0.35.5",
+    "mermaid": "^12.4.1",
+    "playwright-core": "^1.65.2",
+    "sharp": "^0.35.6",
     "vitepress": "2.0.0-alpha.21",
     "vitepress-plugin-llms": "^1.15.0",
-    "vue": "^3.5.46"
+    "vue": "^3.5.47"
   }
 }
