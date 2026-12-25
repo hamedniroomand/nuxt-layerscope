@@ -28,7 +28,7 @@ function combineScripts(blocks: SFCScriptBlock[], descriptor: SFCDescriptor): Co
   return {
     code: blocks.map(block => block.content).join('\n'),
     lang: toLang(descriptor.scriptSetup?.lang ?? descriptor.script?.lang),
-    mapOffset: offset => {
+    mapOffset: (offset): number => {
       const [combined, original] = starts.findLast(([start]) => start <= offset) ?? [0, 0];
       return original + offset - combined;
     },

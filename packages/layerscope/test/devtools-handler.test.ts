@@ -35,7 +35,7 @@ function server(run: Run = vi.fn<Run>().mockResolvedValue(makeResult())): Server
   const handle = toWebHandler(app);
   return {
     run,
-    fetch: async (path, init) => {
+    fetch: async (path, init): Promise<Response> => {
       const response = await handle(new Request(`http://localhost${DEVTOOLS_ROUTE}${path}`, init));
       return response;
     },

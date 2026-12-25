@@ -50,7 +50,7 @@ describe('live connection and visibility', () => {
       sources.push(source);
       return {
         addEventListener: vi.fn<EventSourceLike['addEventListener']>(),
-        close: () => {
+        close: (): void => {
           source.closed = true;
         },
         onopen: null,

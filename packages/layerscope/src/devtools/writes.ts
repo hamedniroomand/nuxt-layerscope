@@ -29,7 +29,7 @@ export function createWrites(): Writes {
   let latest = 0;
   let last: Write | undefined;
   return {
-    run: async task => {
+    run: async <T>(task: () => Promise<T>): Promise<T> => {
       const next = chain.then(task, task);
       // A failed write releases the queue for the next one.
       chain = next.catch(ignore);
@@ -39,13 +39,13 @@ export function createWrites(): Writes {
     get latest(): number {
       return latest;
     },
-    record: (file, before) => {
+    record: (file, before): number => {
       latest += 1;
       last = { file, before };
       return latest;
     },
     undoable: writeId => (writeId === latest ? last : undefined),
-    forget: () => {
+    forget: (): void => {
       last = undefined;
     },
   };

@@ -94,15 +94,15 @@ function useSelection(
   return {
     selected,
     select: pick,
-    move: step => {
+    move: (step): void => {
       pick(rows.value.at(Math.min(Math.max(position() + step, 0), rows.value.length - 1)));
     },
-    nextNew: () => {
+    nextNew: (): void => {
       const start = position();
       const order = [...rows.value.slice(start + 1), ...rows.value.slice(0, start + 1)];
       pick(order.find(row => row.isNew));
     },
-    current: () => {
+    current: (): TabFinding | undefined => {
       const index = position();
       return index < 0 ? undefined : rows.value.at(index);
     },
@@ -137,18 +137,18 @@ export function useFindingsView(context: TabContext): FindingsView {
     ...selection,
     idOf,
     update,
-    setGroup: value => {
+    setGroup: (value): void => {
       if (isGroup(value)) {
         update({ group: value });
       }
     },
-    toggleSev: value => {
+    toggleSev: (value): void => {
       update({ sev: toggle(query.value.sev, value) });
     },
-    toggleRule: value => {
+    toggleRule: (value): void => {
       update({ rule: toggle(query.value.rule, value) });
     },
-    openSelected: async () => {
+    openSelected: async (): Promise<void> => {
       const finding = selection.current();
       if (finding !== undefined) {
         await open(finding.absFile, finding.line, finding.column);

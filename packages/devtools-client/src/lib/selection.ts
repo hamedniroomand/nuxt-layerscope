@@ -18,7 +18,7 @@ export function createMultiSelection(order: () => string[]): MultiSelection {
     ids,
     count: computed(() => ids.value.size),
     has: id => ids.value.has(id),
-    toggle: (id, range = false) => {
+    toggle: (id, range = false): void => {
       const next = new Set(ids.value);
       const rows = order();
       const from = anchor === undefined ? -1 : rows.indexOf(anchor);
@@ -35,7 +35,7 @@ export function createMultiSelection(order: () => string[]): MultiSelection {
       anchor = id;
       ids.value = next;
     },
-    clear: () => {
+    clear: (): void => {
       ids.value = new Set();
       anchor = undefined;
     },

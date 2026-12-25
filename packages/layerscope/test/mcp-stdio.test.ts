@@ -20,28 +20,28 @@ function fakes(): {
     out,
     err,
     stdout: {
-      write: text => {
+      write: (text): true => {
         out.push(text);
         return true;
       },
     },
     stderr: {
-      write: text => {
+      write: (text): true => {
         err.push(text);
         return true;
       },
     },
     logger: {
-      log: text => {
+      log: (text): void => {
         out.push(`log:${text}`);
       },
-      info: text => {
+      info: (text): void => {
         out.push(`info:${text}`);
       },
-      debug: text => {
+      debug: (text): void => {
         out.push(`debug:${text}`);
       },
-      error: text => {
+      error: (text): void => {
         err.push(`error:${text}`);
       },
     },

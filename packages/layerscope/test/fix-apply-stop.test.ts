@@ -19,7 +19,7 @@ const cwd = (): string => process.cwd();
 function failingMove(root: string): ReturnType<typeof realIo> {
   return {
     ...realIo(root),
-    move: () => {
+    move: (): never => {
       throw new Error('disk full');
     },
   };

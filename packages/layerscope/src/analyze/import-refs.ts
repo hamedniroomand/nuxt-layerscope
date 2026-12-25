@@ -42,7 +42,9 @@ function virtualModule(
       return target === undefined ? undefined : [target];
     };
   }
-  return specifier === '#components' ? name => table.components.get(name) : null;
+  return specifier === '#components'
+    ? (name): SymbolTarget[] | undefined => table.components.get(name)
+    : null;
 }
 
 /** `#imports` and `#components` are resolved by name through the symbol table. */

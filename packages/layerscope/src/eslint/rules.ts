@@ -52,7 +52,7 @@ function createRule(
       docs: { description },
       schema: OPTIONS_SCHEMA,
     },
-    create(context) {
+    create(context): Rule.RuleListener {
       const [options] = context.options as (RuleOptions | undefined)[];
       return {
         'Program:exit'(): void {

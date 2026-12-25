@@ -57,10 +57,10 @@ export function gitProject(options: { nested?: boolean; rules?: string } = {}): 
     root,
     repo,
     git: (...args) => git(repo, ...args),
-    write: (path, content) => {
+    write: (path, content): void => {
       write(repo, path, content);
     },
-    commit: message => {
+    commit: (message): void => {
       git(repo, 'add', '-A');
       git(repo, 'commit', '-q', '-m', message);
     },

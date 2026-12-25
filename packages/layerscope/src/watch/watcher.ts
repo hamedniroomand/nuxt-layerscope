@@ -87,7 +87,7 @@ export function createWatcherWarnings(): WatcherWarnings {
   const shown = new Set<string>();
   const hidden = new Set<string>();
   return {
-    add: text => {
+    add: (text): string | undefined => {
       if (shown.has(text) || hidden.has(text)) {
         return;
       }
@@ -98,7 +98,7 @@ export function createWatcherWarnings(): WatcherWarnings {
       hidden.add(text);
       return hidden.size === 1 ? MORE_WARNINGS : undefined;
     },
-    replay: () => {
+    replay: (): string => {
       const more =
         hidden.size === 0
           ? ''

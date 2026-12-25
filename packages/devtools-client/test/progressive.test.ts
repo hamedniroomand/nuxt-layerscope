@@ -13,14 +13,14 @@ function frames(): { request: (step: () => void) => number; run: () => void; can
   let queue: (() => void)[] = [];
   return {
     request: step => queue.push(step),
-    run: () => {
+    run: (): void => {
       const current = queue;
       queue = [];
       for (const step of current) {
         step();
       }
     },
-    cancel: () => {
+    cancel: (): void => {
       queue = [];
     },
   };

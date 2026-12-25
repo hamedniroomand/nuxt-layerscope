@@ -58,13 +58,13 @@ export interface ApplyResult {
 export function realIo(rootDir: string): ApplyIo {
   return {
     read: file => readFileSync(file, 'utf8'),
-    mkdir: dir => {
+    mkdir: (dir): void => {
       mkdirSync(dir, { recursive: true });
     },
-    write: (file, text) => {
+    write: (file, text): void => {
       writeFileSync(file, text);
     },
-    move: (from, to, tracked) => {
+    move: (from, to, tracked): void => {
       // A move never overwrites: a file can have appeared after the checks.
       if (exists(to)) {
         throw new Error(`${to} exists`);
