@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@vueuse/nuxt": "^15.0.0",
+    "@vueuse/nuxt": "^15.1.0",
     "fixture-npm-layer": "file:../npm-layer",
-    "nuxt": "^4.6.4",
-    "vue": "^3.5.46"
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.48"
   },
   "dependenciesMeta": {
     "fixture-npm-layer": {
