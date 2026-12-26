@@ -33,10 +33,10 @@ export function redirectStdout(
   logger.info = logger.error;
   logger.debug = logger.error;
   return {
-    rpc: text => {
+    rpc: (text): void => {
       realWrite(text);
     },
-    restore: () => {
+    restore: (): void => {
       stdout.write = original.write;
       logger.log = original.log;
       logger.info = original.info;

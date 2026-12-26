@@ -84,7 +84,7 @@ export function createActions(api: Api, store: Store, toast: Ref<Toast | null>):
   };
   return {
     lastWrite,
-    ignore: async keys => {
+    ignore: async (keys): Promise<boolean> => {
       const written = await write(
         'ignore',
         keys,
@@ -92,7 +92,7 @@ export function createActions(api: Api, store: Store, toast: Ref<Toast | null>):
       );
       return written;
     },
-    remove: async keys => {
+    remove: async (keys): Promise<boolean> => {
       const written = await write(
         'remove',
         keys,
@@ -100,7 +100,7 @@ export function createActions(api: Api, store: Store, toast: Ref<Toast | null>):
       );
       return written;
     },
-    undo: async () => {
+    undo: async (): Promise<void> => {
       await undoLatest({ api, store, toast, lastWrite });
     },
   };

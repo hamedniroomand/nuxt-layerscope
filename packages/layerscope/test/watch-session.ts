@@ -49,7 +49,7 @@ function fakeWatcher(onBatch?: OnBatch): FakeWatcher {
     await Promise.resolve();
     return {
       ready: starts.length > 1 && onBatch !== undefined ? onBatch(paths) : Promise.resolve(),
-      close: async () => {
+      close: async (): Promise<void> => {
         state.closed += 1;
         await Promise.resolve();
       },
@@ -59,7 +59,7 @@ function fakeWatcher(onBatch?: OnBatch): FakeWatcher {
     startWatcher,
     starts,
     closed: () => state.closed,
-    send: change => {
+    send: (change): void => {
       for (const handler of handlers) {
         handler(change);
       }
@@ -105,12 +105,12 @@ export function start(
     closed,
     out,
     err,
-    stop: async () => {
+    stop: async (): Promise<number> => {
       abort.abort();
       const code = await done;
       return code;
     },
-    change: change => {
+    change: (change): void => {
       send({ path: join(root, 'x'), config: false, ...change });
     },
   };

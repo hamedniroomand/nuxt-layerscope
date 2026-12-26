@@ -104,15 +104,15 @@ function packageEntry(dir: string): string {
 
 /**
  * Loads `@nuxt/kit` from the project's own Nuxt install rather than bundling one, so the
- * config defaults match the project's Nuxt major version.
+ * config defaults match the project's Nuxt major version. The kit that `nuxt` itself uses comes
+ * first: npm can hoist the kit 4 of this package above a Nuxt 3, and that kit cannot load the
+ * config of a Nuxt 3 project.
  */
 export async function loadNuxtKit(rootDir: string): Promise<NuxtKit | null> {
-  let kitDir = findPackageDir(rootDir, '@nuxt/kit');
-  if (kitDir === null) {
-    // Strict layouts (pnpm) only expose kit next to nuxt, not in the project.
-    const nuxtDir = findPackageDir(rootDir, 'nuxt');
-    kitDir = nuxtDir === null ? null : findPackageDir(nuxtDir, '@nuxt/kit');
-  }
+  const nuxtDir = findPackageDir(rootDir, 'nuxt');
+  const kitDir =
+    (nuxtDir === null ? null : findPackageDir(nuxtDir, '@nuxt/kit')) ??
+    findPackageDir(rootDir, '@nuxt/kit');
   if (kitDir === null) {
     return null;
   }

@@ -1,10 +1,14 @@
 import type {
-  LiveState,
+  BaselineView,
   EdgeView,
+  GraphView,
+  LiveState,
   NodeView,
   ReportResponse,
   ShellConfig,
+  SymbolEntry,
   TraceView,
+  UnusedView,
 } from '#contract';
 import { STATIC_PATHS, edgePath, nodePath, traceUrl } from '#contract';
 
@@ -26,28 +30,28 @@ function demoViews(
   file: ReadFile,
 ): Pick<Api, 'symbols' | 'trace' | 'unused' | 'baseline' | 'graph' | 'edge' | 'node'> {
   return {
-    symbols: async () => {
+    symbols: async (): Promise<{ symbols: SymbolEntry[] }> => {
       const data = await file(STATIC_PATHS.symbols, () => ({ symbols: [] }));
       return data;
     },
-    trace: async symbol => {
+    trace: async (symbol): Promise<TraceView> => {
       const empty = (): TraceView => ({ version: 1, symbol, targets: [] });
       const data = await file(traceUrl(symbol), empty);
       return data;
     },
-    unused: async () => {
+    unused: async (): Promise<UnusedView> => {
       const data = await file(STATIC_PATHS.unused, missing);
       return data;
     },
-    baseline: async () => {
+    baseline: async (): Promise<BaselineView> => {
       const data = await file(STATIC_PATHS.baseline, missing);
       return data;
     },
-    graph: async () => {
+    graph: async (): Promise<GraphView> => {
       const data = await file(STATIC_PATHS.graph, missing);
       return data;
     },
-    edge: async (from, to) => {
+    edge: async (from, to): Promise<EdgeView> => {
       const empty = (): EdgeView => ({
         from,
         to,
@@ -59,7 +63,7 @@ function demoViews(
       const data = await file(edgePath(from, to), empty);
       return data;
     },
-    node: async layer => {
+    node: async (layer): Promise<NodeView> => {
       const data = await file<NodeView>(nodePath(layer), missing);
       return data;
     },
@@ -80,15 +84,15 @@ function demoServer(file: ReadFile): Omit<Api, keyof ReturnType<typeof demoViews
     events: '',
     report: async () => ({ data: await report(), etag: null }),
     rerun: report,
-    state: async () => {
+    state: async (): Promise<StateResponse> => {
       const data = await file<StateResponse>(STATIC_PATHS.state, missing);
       return data;
     },
-    live: async () => {
+    live: async (): Promise<{ live: LiveState }> => {
       await Promise.resolve();
       return LIVE;
     },
-    openInEditor: async () => {
+    openInEditor: async (): Promise<void> => {
       await Promise.resolve();
     },
     ignore: refuse,

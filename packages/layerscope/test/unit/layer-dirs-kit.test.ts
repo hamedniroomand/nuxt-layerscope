@@ -37,16 +37,20 @@ const ROWS_NUXT4: Rows = [
 ];
 
 /**
- * A project that extends `./base`, with the Nuxt and kit of the given fixture, so the kit that
- * loads is the one that the fixture's Nuxt major version uses (the in-repo fixtures would find
- * the kit 4 of this package first).
+ * A project that extends `./base`, with the Nuxt of the given fixture. `kit` is the `@nuxt/kit` in
+ * the `node_modules` of the project; by default the one that the Nuxt of the fixture uses.
  */
-function createExtendedProject(fixture: string, srcDir: string, rows: Rows): string {
+function createExtendedProject(
+  fixture: string,
+  srcDir: string,
+  rows: Rows,
+  kit = kitOf(fixture),
+): string {
   const root = join(realpathSync(mkdtempSync(join(tmpdir(), 'layerscope-ext-'))), 'project');
   mkdirSync(join(root, 'node_modules/@nuxt'), { recursive: true });
   symlinkSync(realpathSync(join(fixture, 'node_modules/nuxt')), join(root, 'node_modules/nuxt'));
   symlinkSync(realpathSync(join(fixture, 'node_modules/vue')), join(root, 'node_modules/vue'));
-  symlinkSync(kitOf(fixture), join(root, 'node_modules/@nuxt/kit'));
+  symlinkSync(kit, join(root, 'node_modules/@nuxt/kit'));
   writeFileSync(join(root, 'nuxt.config.ts'), "export default { extends: ['./base'] };\n");
   mkdirSync(join(root, 'base'), { recursive: true });
   writeFileSync(join(root, 'base/nuxt.config.ts'), `export default { srcDir: '${srcDir}' };\n`);
@@ -94,6 +98,14 @@ describe('the dirs of an extended layer in Nuxt 3', () => {
     const base = layers.find(layer => layer.name === 'base');
     expect(base?.publicDir).toBe(join(base?.root ?? '', 'public'));
     expect(base?.modulesDir).toBe(join(base?.root ?? '', 'modules'));
+  });
+});
+
+describe('a Nuxt 3 project with a kit 4 in its node_modules', () => {
+  it('loads the config with the kit that its Nuxt uses', async () => {
+    const root = createExtendedProject(NUXT3_ROOT, '.', ROWS_NUXT3, kitOf(NUXT4_ROOT));
+    const layers = await resolveLayers(root, {});
+    expect(layers.map(layer => layer.name)).toEqual(['root', 'base']);
   });
 });
 

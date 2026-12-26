@@ -66,7 +66,7 @@ export async function server(
     origin,
     session,
     run,
-    fetch: async (path, init) => {
+    fetch: async (path, init): Promise<Response> => {
       const response = await fetch(`${origin}${DEVTOOLS_ROUTE}${path}`, init);
       return response;
     },

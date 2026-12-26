@@ -53,7 +53,7 @@ function liveHandlers(
 ): LiveHandlers {
   const { api, store } = context;
   return {
-    snapshot: async event => {
+    snapshot: async (event): Promise<void> => {
       await store.applyEvent(event);
       // A write from a tab shows its own message; the event only refreshes the data.
       const message = event.cause === 'baseline' ? null : describeEvent(event);
@@ -61,10 +61,10 @@ function liveHandlers(
         toast.value = { message, showsNew: event.newCount > 0 };
       }
     },
-    error: message => {
+    error: (message): void => {
       toast.value = { message: `Live run failed: ${message}`, showsNew: false };
     },
-    poll: async () => {
+    poll: async (): Promise<void> => {
       const state = await api.state();
       paused.value = state.live.paused;
       await store.applyEvent(state);
@@ -160,7 +160,7 @@ export function useLive(
     }),
     paused,
     togglePause,
-    resetMarker: async () => {
+    resetMarker: async (): Promise<void> => {
       await api.live('marker');
       toast.value = null;
     },

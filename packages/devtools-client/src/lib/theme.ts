@@ -18,7 +18,7 @@ export function useThemeToggle(doc: Document = document): ThemeToggle {
   const dark = ref(root.classList.contains('dark'));
   return {
     dark,
-    toggle: () => {
+    toggle: (): void => {
       dark.value = !dark.value;
       root.classList.toggle('dark', dark.value);
       try {

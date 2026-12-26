@@ -14,7 +14,7 @@ function context(
   statics: UnimportImport[] = [],
 ): Unimport {
   return {
-    getImports: async () => {
+    getImports: async (): Promise<UnimportImport[]> => {
       const list = await Promise.resolve(used);
       return list;
     },

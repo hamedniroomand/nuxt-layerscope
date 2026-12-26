@@ -12,7 +12,7 @@ function watcherSet(): { set: WatcherSet; starts: string[][] } {
     await Promise.resolve();
     return {
       ready: Promise.resolve(),
-      close: async () => {
+      close: async (): Promise<void> => {
         await Promise.resolve();
       },
     };

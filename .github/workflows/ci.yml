@@ -27,7 +27,7 @@ jobs:
       - run: vp check
       - run: vp run @layerscope/devtools-client#check
       - run: vp test --coverage
-      - run: vp run -r build
+      - run: vp run --filter './packages/*' build
       - name: Check the package (publint, are-the-types-wrong)
         working-directory: packages/layerscope
         run: |

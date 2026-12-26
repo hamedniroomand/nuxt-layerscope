@@ -259,7 +259,7 @@ export interface EnvironmentCache {
 export function createEnvironmentCache(): EnvironmentCache {
   let last: { key: string; environment: Environment } | undefined;
   return {
-    get: async (key, load) => {
+    get: async (key, load): Promise<Environment> => {
       if (last?.key === key) {
         return last.environment;
       }

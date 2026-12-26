@@ -91,14 +91,14 @@ export function useIgnoreFlow(context: TabContext, view: FindingsView): IgnoreFl
     pending,
     ask,
     askPicked,
-    confirm: async () => {
+    confirm: async (): Promise<void> => {
       const plan = pending.value;
       pending.value = null;
       if (plan !== null && (await context.actions.ignore(plan.keys))) {
         multi.clear();
       }
     },
-    cancel: () => {
+    cancel: (): void => {
       pending.value = null;
     },
   };

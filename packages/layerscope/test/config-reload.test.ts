@@ -27,7 +27,7 @@ function project(type: 'module' | 'commonjs'): Project {
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ type }));
   return {
     dir,
-    write: (name, text) => {
+    write: (name, text): void => {
       mkdirSync(join(dir, name, '..'), { recursive: true });
       writeFileSync(join(dir, name), text);
     },

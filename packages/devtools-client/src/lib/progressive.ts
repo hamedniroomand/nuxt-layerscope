@@ -60,7 +60,7 @@ export function useProgressive(
   return {
     shown,
     complete: computed(() => shown.value >= total()),
-    reveal: index => {
+    reveal: (index): void => {
       shown.value = Math.max(shown.value, Math.min(total(), index + 1));
     },
   };

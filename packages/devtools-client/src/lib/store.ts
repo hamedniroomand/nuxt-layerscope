@@ -84,19 +84,19 @@ export function createStore(api: Api): Store {
   });
   return {
     state,
-    load: async () => {
+    load: async (): Promise<void> => {
       await load(api, state);
     },
-    rerun: async () => {
+    rerun: async (): Promise<void> => {
       await rerun(api, state);
     },
-    replace: data => {
+    replace: (data): void => {
       state.data = data;
       // The next load asks for the whole report once; it then has a current ETag.
       state.etag = null;
       succeed(state);
     },
-    applyEvent: async event => {
+    applyEvent: async (event): Promise<void> => {
       const { data } = state;
       const same =
         data !== null &&

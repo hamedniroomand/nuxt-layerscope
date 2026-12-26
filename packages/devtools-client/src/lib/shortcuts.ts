@@ -48,7 +48,7 @@ export function isField(target: EventTarget | null): boolean {
 export function createShortcuts(demo = false): Shortcuts {
   const shortcuts: Shortcut[] = [];
   return {
-    register: shortcut => {
+    register: (shortcut): (() => void) => {
       if (demo && shortcut.live === true) {
         return ignore;
       }
@@ -60,7 +60,7 @@ export function createShortcuts(demo = false): Shortcuts {
         }
       };
     },
-    handle: event => {
+    handle: (event): boolean => {
       if (event.ctrlKey || event.metaKey || event.altKey) {
         return false;
       }

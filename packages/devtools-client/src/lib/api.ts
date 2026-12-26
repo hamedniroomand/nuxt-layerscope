@@ -81,31 +81,31 @@ function viewCalls(
 ): Pick<Api, 'symbols' | 'trace' | 'unused' | 'baseline' | 'graph' | 'edge' | 'node'> {
   const query = (params: Record<string, string>): string => new URLSearchParams(params).toString();
   return {
-    symbols: async () => {
+    symbols: async (): Promise<{ symbols: SymbolEntry[] }> => {
       const data = await call<{ symbols: SymbolEntry[] }>('/api/symbols');
       return data;
     },
-    trace: async symbol => {
+    trace: async (symbol): Promise<TraceView> => {
       const data = await call<TraceView>(`/api/trace?symbol=${encodeURIComponent(symbol)}`);
       return data;
     },
-    unused: async () => {
+    unused: async (): Promise<UnusedView> => {
       const data = await call<UnusedView>('/api/unused');
       return data;
     },
-    baseline: async () => {
+    baseline: async (): Promise<BaselineView> => {
       const data = await call<BaselineView>('/api/baseline');
       return data;
     },
-    graph: async (withLayout = false) => {
+    graph: async (withLayout = false): Promise<GraphView> => {
       const data = await call<GraphView>(withLayout ? '/api/graph?layout=1' : '/api/graph');
       return data;
     },
-    edge: async (from, to) => {
+    edge: async (from, to): Promise<EdgeView> => {
       const data = await call<EdgeView>(`/api/edge?${query({ from, to })}`);
       return data;
     },
-    node: async (layer, offset = 0) => {
+    node: async (layer, offset = 0): Promise<NodeView> => {
       const data = await call<NodeView>(`/api/node?${query({ layer, offset: String(offset) })}`);
       return data;
     },
@@ -123,15 +123,15 @@ function writeCalls(call: Call, token: string): Pick<Api, 'ignore' | 'remove' | 
     return data;
   };
   return {
-    ignore: async ({ id, rev }, keys) => {
+    ignore: async ({ id, rev }, keys): Promise<WriteResponse> => {
       const data = await post('/api/baseline/ignore', { id, rev, keys });
       return data;
     },
-    remove: async ({ id, rev }, keys) => {
+    remove: async ({ id, rev }, keys): Promise<WriteResponse> => {
       const data = await post('/api/baseline/remove', { id, rev, keys });
       return data;
     },
-    undo: async (id, writeId) => {
+    undo: async (id, writeId): Promise<WriteResponse> => {
       const data = await post('/api/baseline/undo', { id, writeId });
       return data;
     },
@@ -149,7 +149,7 @@ export function createApi(config: ShellConfig, request: typeof fetch = fetch): A
   return {
     events: `${config.base}/events`,
     ...writeCalls(call, config.token),
-    report: async etag => {
+    report: async (etag): Promise<{ data: ReportResponse; etag: string | null } | null> => {
       const headers: HeadersInit = etag === null ? {} : { 'if-none-match': etag };
       const response = await request(`${config.base}/api/report`, { headers });
       if (response.status === 304) {
@@ -161,20 +161,20 @@ export function createApi(config: ShellConfig, request: typeof fetch = fetch): A
       const data = (await response.json()) as ReportResponse;
       return { data, etag: response.headers.get('etag') };
     },
-    rerun: async () => {
+    rerun: async (): Promise<ReportResponse> => {
       const data = await call<ReportResponse>('/api/rerun', { method: 'POST' });
       return data;
     },
     ...viewCalls(call),
-    state: async () => {
+    state: async (): Promise<StateResponse> => {
       const data = await call<StateResponse>('/api/state');
       return data;
     },
-    live: async action => {
+    live: async (action): Promise<{ live: LiveState }> => {
       const data = await call<{ live: LiveState }>(`/api/live/${action}`, { method: 'POST' });
       return data;
     },
-    openInEditor: async (file, line = 1, column = 1) => {
+    openInEditor: async (file, line = 1, column = 1): Promise<void> => {
       const target = encodeURIComponent(`${file}:${line}:${column}`);
       await request(`${config.openInEditor}?file=${target}`);
     },

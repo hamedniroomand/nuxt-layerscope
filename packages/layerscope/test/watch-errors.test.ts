@@ -93,7 +93,7 @@ function startWatch(root: string, tty = false, format: 'text' | 'json' = 'text')
     out,
     err,
     all,
-    stop: async () => {
+    stop: async (): Promise<number> => {
       abort.abort();
       const code = await done;
       return code;

@@ -68,7 +68,7 @@ function startWatch(): Watch {
   return {
     out,
     err,
-    stop: async () => {
+    stop: async (): Promise<number> => {
       abort.abort();
       const code = await done;
       return code;

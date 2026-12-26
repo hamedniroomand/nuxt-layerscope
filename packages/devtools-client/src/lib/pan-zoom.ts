@@ -43,7 +43,7 @@ interface FrameQueue {
 function createFrameQueue(apply: (next: Viewport) => void): FrameQueue {
   let pending: Viewport | undefined;
   return {
-    push: next => {
+    push: (next): void => {
       if (pending === undefined) {
         requestAnimationFrame(() => {
           if (pending !== undefined) {
@@ -55,7 +55,7 @@ function createFrameQueue(apply: (next: Viewport) => void): FrameQueue {
       pending = next;
     },
     pending: () => pending,
-    clear: () => {
+    clear: (): void => {
       pending = undefined;
     },
   };
@@ -77,20 +77,20 @@ export function usePanZoom(): PanZoom {
     transform: computed(
       () => `translate(${view.value.x} ${view.value.y}) scale(${view.value.scale})`,
     ),
-    zoom: factor => {
+    zoom: (factor): void => {
       schedule({ ...current(), scale: clamp(current().scale * factor) });
     },
-    fit: () => {
+    fit: (): void => {
       frame.clear();
       view.value = { x: 0, y: 0, scale: 1 };
     },
-    onWheel: event => {
+    onWheel: (event): void => {
       event.preventDefault();
       const box = (event.currentTarget as Element).getBoundingClientRect();
       const factor = Math.exp(-event.deltaY * WHEEL_STEP);
       schedule(zoomAround(current(), factor, event.clientX - box.left, event.clientY - box.top));
     },
-    onPointerDown: event => {
+    onPointerDown: (event): void => {
       // Nodes and edges handle their own clicks; panning starts on the background only.
       if ((event.target as Element).closest('.node, .edge') !== null) {
         return;
@@ -98,7 +98,7 @@ export function usePanZoom(): PanZoom {
       drag = { x: event.clientX, y: event.clientY, start: current() };
       (event.currentTarget as Element).setPointerCapture(event.pointerId);
     },
-    onPointerMove: event => {
+    onPointerMove: (event): void => {
       if (drag !== undefined) {
         const { start } = drag;
         schedule({
@@ -108,7 +108,7 @@ export function usePanZoom(): PanZoom {
         });
       }
     },
-    onPointerUp: () => {
+    onPointerUp: (): void => {
       drag = undefined;
     },
   };

@@ -14,11 +14,11 @@ afterEach(() => {
 
 /** Each order of the flags and the root. */
 const ORDERS: [string, (root: string) => string[]][] = [
-  ['root, --dry-run', root => [root, '--dry-run']],
-  ['--dry-run, root', root => ['--dry-run', root]],
-  ['--apply, --allow-dirty, root', root => ['--apply', '--allow-dirty', root]],
-  ['root, --allow-dirty, --apply', root => [root, '--allow-dirty', '--apply']],
-  ['--allow-dirty, root, --apply', root => ['--allow-dirty', root, '--apply']],
+  ['root, --dry-run', (root): string[] => [root, '--dry-run']],
+  ['--dry-run, root', (root): string[] => ['--dry-run', root]],
+  ['--apply, --allow-dirty, root', (root): string[] => ['--apply', '--allow-dirty', root]],
+  ['root, --allow-dirty, --apply', (root): string[] => [root, '--allow-dirty', '--apply']],
+  ['--allow-dirty, root, --apply', (root): string[] => ['--allow-dirty', root, '--apply']],
 ];
 
 describe('the order of the flags of fix and the root', () => {
