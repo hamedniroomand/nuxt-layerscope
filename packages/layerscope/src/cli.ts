@@ -17,24 +17,27 @@ import { registerWhy } from '#src/commands/why.ts';
 
 export { EXIT_CLEAN, EXIT_ERROR, EXIT_VIOLATIONS } from '#src/commands/shared.ts';
 
-function createCli(): ReturnType<typeof cac> {
+function createCli(outputClosed?: AbortSignal): ReturnType<typeof cac> {
   const cli = cac('layerscope');
   registerInit(cli);
-  registerCheck(cli);
+  registerCheck(cli, outputClosed);
   registerDrift(cli);
   registerFix(cli);
   registerWhy(cli);
   registerGraph(cli);
   registerUnused(cli);
-  registerMcp(cli);
+  registerMcp(cli, outputClosed);
   acceptDashedBooleans(cli);
   cli.help();
   return cli;
 }
 
 /** Runs the CLI and resolves to its exit code. */
-export async function run(argv: string[] = process.argv): Promise<number> {
-  const cli = createCli();
+export async function run(
+  argv: string[] = process.argv,
+  outputClosed?: AbortSignal,
+): Promise<number> {
+  const cli = createCli(outputClosed);
   try {
     cli.parse(argv, { run: false });
     // cac keeps the arguments after `--` apart. They are positional arguments, also when they

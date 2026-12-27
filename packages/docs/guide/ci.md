@@ -9,6 +9,9 @@ after installing dependencies, and let it run `nuxi prepare` or run that yoursel
 `--strict-baseline`, it also exits with `1` when the baseline has fixed entries (see
 [Baseline](./baseline)).
 
+A command whose output is piped to a reader that stops early (for example, `head`) keeps its normal
+exit code. Other write errors still fail the command.
+
 ## GitHub Actions
 
 The [GitHub Action](../reference/github-action) prints findings as annotations, so they show up

@@ -38,6 +38,7 @@ async function watch(
   format: OutputFormat,
   flags: CheckFlags,
   run: ReturnType<typeof baselineRun>,
+  outputClosed?: AbortSignal,
 ): Promise<number> {
   // Loaded here, so a one-shot check does not load the watch code.
   const { watchCheck } = await import('#src/watch/index.ts');
@@ -65,7 +66,8 @@ async function watch(
       warn: text => {
         process.stderr.write(text);
       },
-      signal: abort.signal,
+      signal:
+        outputClosed === undefined ? abort.signal : AbortSignal.any([abort.signal, outputClosed]),
     });
   } finally {
     process.off('SIGINT', stop);
@@ -77,6 +79,7 @@ export async function check(
   root: string | undefined,
   files: string[],
   flags: CheckFlags,
+  outputClosed?: AbortSignal,
 ): Promise<number> {
   assertBaselineOption(flags.baseline);
   const { format } = flags;
@@ -94,7 +97,7 @@ export async function check(
   }
   const run = baselineRun(splitArguments(root, files).root, flags);
   if (flags.watch === true) {
-    return watch(rootDir, format, flags, run);
+    return watch(rootDir, format, flags, run, outputClosed);
   }
   if (selection?.files.length === 0) {
     return checkNothing(rootDir, selection, format, flags);
@@ -119,12 +122,11 @@ export async function check(
   writeSummary(flags.summary, result.findings, stale.summary);
   writeNotes(result, flags.verbose === true);
   // Findings missing from the baseline fail the check, and with --strict-baseline fixed entries too.
-  return result.findings.some(finding => finding.severity === 'error') || stale.failed
-    ? EXIT_VIOLATIONS
-    : EXIT_CLEAN;
+  const failed = result.findings.some(finding => finding.severity === 'error') || stale.failed;
+  return failed ? EXIT_VIOLATIONS : EXIT_CLEAN;
 }
 
-export function registerCheck(cli: Cli): void {
+export function registerCheck(cli: Cli, outputClosed?: AbortSignal): void {
   withCommonOptions(
     cli
       .command('check [root] [...files]', 'Check layer boundaries, including auto-imports')
@@ -151,5 +153,8 @@ export function registerCheck(cli: Cli): void {
         '--summary <file>',
         'Write the count and the list of the findings to a file, as Markdown (only with --format github)',
       ),
-  ).action(check);
+  ).action(async (root: string | undefined, files: string[], flags: CheckFlags) => {
+    const code = await check(root, files, flags, outputClosed);
+    return code;
+  });
 }
