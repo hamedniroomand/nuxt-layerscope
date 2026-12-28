@@ -11,6 +11,7 @@ node_modules
 dist
 # A copy of a fixture that a test makes; a killed test run can leave it.
 packages/layerscope/test/fixtures/nuxt4-private-*
+packages/layerscope/test/fixtures/plan-private-*
 dist-ssr
 *.local
 

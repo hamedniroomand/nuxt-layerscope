@@ -255,3 +255,64 @@ config has `ignore` patterns), `package-layers` (a layer is installed as a packa
 `outside-root` (layers outside the project root that are not installed as packages, with
 `layers`: their names). Only `unreadable` has `files`. Each file is relative to the current
 directory. `reason` is a short text, not a fixed code.
+
+## `plan` output
+
+`layerscope plan` supports `text` and `json`. The JSON report has `version: 1`. File paths are
+relative to the project root:
+
+```json
+{
+  "version": 1,
+  "layer": { "name": "cart", "path": "layers/cart" },
+  "files": [
+    {
+      "from": "app/composables/useCart.ts",
+      "to": "layers/cart/app/composables/useCart.ts",
+      "byHand": null
+    }
+  ],
+  "uses": [{ "layer": "root", "symbols": [{ "name": "useUser", "uses": 1 }] }],
+  "usedBy": [{ "layer": "root", "symbols": [{ "name": "useCart", "uses": 1 }] }],
+  "bothWays": [
+    {
+      "fromLayer": "cart",
+      "toLayer": "root",
+      "symbol": "useUser",
+      "file": "app/composables/useCart.ts"
+    }
+  ],
+  "takeToo": ["app/utils/cartTotal.ts"],
+  "imports": [
+    {
+      "file": "app/pages/checkout.vue",
+      "line": 2,
+      "column": 25,
+      "from": "~/composables/useCart",
+      "to": "#layers/cart/app/composables/useCart"
+    }
+  ],
+  "config": { "cart": { "allow": ["root"], "expose": ["useCart"] } },
+  "accepted": [],
+  "conflicts": [],
+  "blindSpots": [{ "kind": "test-files" }],
+  "unresolved": [],
+  "dynamicComponentFiles": [],
+  "globalComponents": []
+}
+```
+
+| Key                     | Content                                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `files`                 | The selected files. `to` is `null` for a file to move by hand, and `byHand` says why                |
+| `uses`, `usedBy`        | By layer: what the new layer uses, and what uses it. `uses` counts places                           |
+| `bothWays`              | The uses between two layers that use each other; `file` uses `symbol`                               |
+| `takeToo`               | Files that only the selected files use. They are not counted in the other keys                      |
+| `imports`               | Each import to change, at its place today. `to` is `null` when you have to write it yourself        |
+| `config`                | By layer, the keys to set in `layers`: `allow`, `expose`, and `path` when your layers declare paths |
+| `accepted`              | `fromLayer` and `toLayer` pairs that the config allows and that `check` reports today               |
+| `conflicts`             | `kind`, `name`, the moved `file`, the `other` file, and the `winner` layer (`null` when not known)  |
+| `blindSpots`            | As in [`unused` output](#unused-output)                                                             |
+| `unresolved`            | `file`, `line` and `symbol` of the references in the moved files that do not resolve                |
+| `dynamicComponentFiles` | Files that choose a component at runtime, so a use can be missing                                   |
+| `globalComponents`      | Moved global components, which Vue can render by name                                               |

@@ -499,6 +499,52 @@ root. `from` and `mayUse` are `null` without `--from`, and then a symbol has no 
 }
 ```
 
+## `layerscope plan`
+
+```bash
+layerscope plan <layer> [root] [...files] [options]
+```
+
+Shows what happens if the files become the layer `<layer>` in `layers/<layer>`. It writes nothing.
+See [Move a feature into a layer](../guide/move-a-feature).
+
+```bash
+layerscope plan cart app/components/cart app/composables/useCart.ts
+```
+
+- `files` are files, folders or globs, relative to the current directory. They can be in the project
+  or in a layer, so the command can also split a layer. The first argument is the root when it is
+  the folder of a Nuxt project.
+- Each file keeps its path in the same kind of source folder. Nuxt 3 has no `app/` folder in a
+  layer.
+- A file gets no place when Nuxt would not find it in the new layer (an auto-import or a component
+  from a folder that the layer does not scan), when it is not in a source folder, or when
+  layerscope does not read it. The plan lists it under "Move by hand", with the reason. It still
+  counts as a file of the new layer.
+- "Imports to update" also lists the `~` and `@` imports of the moved files: in a layer they mean
+  the folders of that layer.
+- "Take these too" lists the files that only your files use, step by step. They are not part of the
+  plan until you name them.
+- The config block has the smallest `allow` and `expose` that pass after the move, also for the
+  layers that you have. For these layers it shows only the keys that change. It can accept a dependency that `check` reports today, and the plan says so.
+  It covers [`layer-boundary`](./rules#layer-boundary) and [`layer-internal`](./rules#layer-internal),
+  not `layer-cycle`.
+- The plan ends with what it cannot see: files with dynamic imports, references that do not resolve,
+  components chosen at runtime, and uses by `runtimeConfig` keys, `useNuxtApp().$x`, CSS and i18n
+  keys. Asset paths in templates and styles, such as `~/assets/logo.png`, are not read either.
+  Test files are not read.
+
+| Option              | Default               | Description                              |
+| ------------------- | --------------------- | ---------------------------------------- |
+| `--format <format>` | `text`                | `text` or [`json`](./output#plan-output) |
+| `--config <file>`   | `layerscope.config.*` | Config file, relative to the root        |
+| `--prepare`         |                       | Run `nuxi prepare` first                 |
+| `--source <source>` | `auto`                | [Symbol source](#source)                 |
+| `--verbose`         |                       | Print where symbols were read from       |
+
+The command exits `0`. It exits `2` for a layer name that exists already or is not a folder name,
+for a path that matches no file, for a file outside the project, and for a config or input problem.
+
 ## `layerscope why`
 
 ```bash
@@ -623,11 +669,11 @@ Also takes `--config`, `--prepare`, `--source` and `--verbose`. Exits `0`.
 Every command works with flags only and never prompts, so it is safe in scripts, CI and for
 [coding assistants](../guide/coding-tools).
 
-| Code | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | No errors (warnings do not fail), a baseline was written, `why` found the symbol, or `init`/`drift`/`fix`/`layers`/`symbols`/`graph`/`unused` ran (`drift` without growth or a failed `--fail-on-loosening`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `1`  | `check`: an error finding is not in the baseline, or `--strict-baseline` and the baseline has fixed entries; `drift --fail-on-growth`: the code has errors that the baseline at the base ref does not have; `drift --fail-on-loosening`: the config is looser than at the base ref                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `2`  | Config or input problem: invalid config, unknown layer, missing or stale generated files, a component or auto-import dir that layerscope cannot open, a file that the generated types refer to that layerscope cannot reach, `why` found no use, invalid baseline file, a `drift` baseline that is outside the git repository or is a symbolic link on the base ref, a `drift` git error while it lists the renamed files, `drift --fail-on-loosening` when the config cannot be compared, empty `--baseline` value, a `--config` value that is empty, a number, missing or given more than once, a config file or a folder on its path that layerscope cannot read, a config file or a baseline file that layerscope cannot write, `--strict-baseline` with `--update-baseline` or `--watch`, a refused or stopped `fix --apply` |
+| Code | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | No errors (warnings do not fail), a baseline was written, `why` found the symbol, or `init`/`drift`/`fix`/`layers`/`symbols`/`plan`/`graph`/`unused` ran (`drift` without growth or a failed `--fail-on-loosening`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `1`  | `check`: an error finding is not in the baseline, or `--strict-baseline` and the baseline has fixed entries; `drift --fail-on-growth`: the code has errors that the baseline at the base ref does not have; `drift --fail-on-loosening`: the config is looser than at the base ref                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `2`  | Config or input problem: invalid config, unknown layer, missing or stale generated files, a component or auto-import dir that layerscope cannot open, a file that the generated types refer to that layerscope cannot reach, `why` found no use, invalid baseline file, a `drift` baseline that is outside the git repository or is a symbolic link on the base ref, a `drift` git error while it lists the renamed files, `drift --fail-on-loosening` when the config cannot be compared, `plan` with a layer name that is taken or a path that matches no file, empty `--baseline` value, a `--config` value that is empty, a number, missing or given more than once, a config file or a folder on its path that layerscope cannot read, a config file or a baseline file that layerscope cannot write, `--strict-baseline` with `--update-baseline` or `--watch`, a refused or stopped `fix --apply` |
 
 ## Output streams
 

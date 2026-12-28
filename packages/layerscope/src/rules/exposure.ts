@@ -43,7 +43,7 @@ function baseName(file: string): string {
  * the names it imports; a default or namespace import, or one with no known name, has the base
  * name of the file, as Nuxt names a composable.
  */
-function namesOf(edge: Edge): string[] {
+export function namesOf(edge: Edge): string[] {
   const isComponent = edge.kind === 'component' || edge.symbol.startsWith('#components:');
   if (isComponent) {
     return [componentName(edgeName(edge))];
