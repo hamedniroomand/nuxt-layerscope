@@ -1,6 +1,6 @@
 import { applyBaselineFile, assertBaselineName, baselineFileOf } from '#src/baseline/index.ts';
 import { compareByPosition } from '#src/rules/compare.ts';
-import { runRules } from '#src/rules/index.ts';
+import { replacedFileCounts, runRules } from '#src/rules/index.ts';
 import { scannedDirs, withRootNotes, withSuggestions } from '#src/suggest/index.ts';
 import type { AnalyzeResult, LayerscopeConfig, SourceOption } from '#src/types.ts';
 
@@ -120,6 +120,7 @@ export async function analyze(options: AnalyzeOptions = {}): Promise<AnalyzeResu
     findings,
     notes: [...environment.notes, ...notes],
     symbols: env.table,
+    ...(registry === null ? {} : { replacedFiles: replacedFileCounts(registry, env.ownerOf) }),
     presetLayers,
     declaredConfig,
     extraEdges: extra.flatMap(analysis => analysis.edges),

@@ -139,6 +139,16 @@ writes the list of the findings (up to 200) and then the drift report to the job
 `comment` (`true` posts the drift report on the pull request, one comment for each root) and
 `version` (used through `npx` when the project does not install `nuxt-layerscope`).
 
+### `layerscope layers [root]`
+
+Lists the layers, highest priority first: where each one comes from, what it may use, what it
+exposes and how many files of other layers it overrides. `--format text` (default) or `json`. See
+the [CLI reference](https://layerscope.kitdev.space/reference/cli#layerscope-layers).
+
+```bash
+npx layerscope layers
+```
+
 ### `layerscope why <symbol> [root]`
 
 Lists every file that uses a symbol, where the symbol resolves to and the layer path each use

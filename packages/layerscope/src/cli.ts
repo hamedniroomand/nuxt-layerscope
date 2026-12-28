@@ -1,32 +1,18 @@
 import { cac } from 'cac';
 
-import { registerCheck } from '#src/commands/check.ts';
-import { registerDrift } from '#src/commands/drift.ts';
-import { registerFix } from '#src/commands/fix.ts';
-import { registerGraph } from '#src/commands/graph.ts';
-import { registerInit } from '#src/commands/init.ts';
-import { registerMcp } from '#src/commands/mcp.ts';
+import { registerCommands } from '#src/commands/register.ts';
 import {
   EXIT_CLEAN,
   EXIT_ERROR,
   acceptDashedBooleans,
   assertConfigOption,
 } from '#src/commands/shared.ts';
-import { registerUnused } from '#src/commands/unused.ts';
-import { registerWhy } from '#src/commands/why.ts';
 
 export { EXIT_CLEAN, EXIT_ERROR, EXIT_VIOLATIONS } from '#src/commands/shared.ts';
 
 function createCli(): ReturnType<typeof cac> {
   const cli = cac('layerscope');
-  registerInit(cli);
-  registerCheck(cli);
-  registerDrift(cli);
-  registerFix(cli);
-  registerWhy(cli);
-  registerGraph(cli);
-  registerUnused(cli);
-  registerMcp(cli);
+  registerCommands(cli);
   acceptDashedBooleans(cli);
   cli.help();
   return cli;

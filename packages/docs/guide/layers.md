@@ -7,6 +7,16 @@ description: How layerscope names Nuxt layers, which files belong to each layer,
 layerscope uses the layers Nuxt resolves, in the same order and with the same directories. This
 page explains how they are named and which files belong to them.
 
+## See your layers
+
+Start here: [`layerscope layers`](../reference/cli#layerscope-layers) lists the layers of your
+project, highest priority first. It shows the name of each layer, where it comes from, what it may
+use and how many files of other layers it overrides.
+
+```bash
+npx layerscope layers
+```
+
 ## Layer names
 
 | Where the layer comes from                                  | Name                                                     |
@@ -175,6 +185,7 @@ and an example.
 When two layers provide the same component or auto-import, Nuxt uses the one from the
 higher-priority layer, and so does layerscope. The project itself has the highest priority, then
 `layers/*`, then `extends` entries in order.
+[`layerscope layers`](../reference/cli#layerscope-layers) shows the order of your project.
 
 ::: warning
 Nuxt 4.0 and later 4.x releases order the `layers/*` directories differently. If two of them
