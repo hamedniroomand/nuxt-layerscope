@@ -587,10 +587,10 @@ nothing changed, stdout is empty.
 
 ### The changes
 
-The selection is the one of [`check`](#checking-some-files): `--changed` (the default), `--since
-<ref>`, `--staged`, or files as arguments. Unlike `check`, all files count: CSS, JSON, assets,
-tests and deleted files too. A rename counts for the old and the new path. The first argument is
-the root when it is the folder of a Nuxt project.
+The selection is the one of [`check`](#checking-some-files): `--changed` (the default),
+`--since <ref>`, `--staged`, or files as arguments. Unlike `check`, all files count: CSS, JSON,
+assets, tests and deleted files too. A rename counts for the old and the new path. The first
+argument is the root when it is the folder of a Nuxt project.
 
 A file that you name is taken as changed in every way, because layerscope does not know what
 changed in it. A file that is deleted can be named too, when git knows it.
