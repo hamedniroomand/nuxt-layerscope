@@ -69,11 +69,12 @@ describe('tools/list', () => {
       'check',
       'why',
       'layers',
+      'symbols',
       'can_use',
       'suggest',
       'graph',
     ]);
-    expect(TOOLS).toHaveLength(6);
+    expect(TOOLS).toHaveLength(7);
     for (const tool of tools) {
       expect(tool.inputSchema.additionalProperties).toBe(false);
       expect(tool.outputSchema.type).toBe('object');

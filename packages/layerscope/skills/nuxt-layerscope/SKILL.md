@@ -18,11 +18,12 @@ Run the commands from the Nuxt project root. The CLI is enough. MCP is optional.
 ## Steps
 
 1. **Look for what exists.** `npx nuxt-layerscope layers` shows the layers and what each one may
-   use. Search the layer folders for the composable or component before you write a new one. For a
-   symbol that is in use, `npx nuxt-layerscope why <symbol>` shows its file, its layer and every use.
-2. **Ask if it may be used.** With MCP, call `can_use(from, to)`. Without MCP, read `allow` and
-   `expose` in the output of `npx nuxt-layerscope layers --format json`. When the answer is no, do
-   not use it: see "Fix a finding".
+   use. Before you write a new component or composable, run
+   `npx nuxt-layerscope symbols --search <words> --from <layer>`. Each word must be in the name or
+   in the path, so try short words. You can give a file instead of the layer.
+2. **Look at `status`.** When `allowed` is true, use the symbol that exists. `not-allowed` and
+   `not-exposed` mean that it exists and that this layer may not use it. Do not use it and do not
+   write a copy: see "Fix a finding". With MCP, `can_use(from, to)` also says why.
 3. **Write** the code.
 4. **Check** with `npx nuxt-layerscope check --prepare --format json`.
 5. **Fix** each finding, then check again. The work is done when the finding is gone and no new
@@ -33,17 +34,18 @@ suggestions and does not replace the full check.
 
 ## Which command answers which question
 
-| Question                                   | CLI                                            | MCP tool            |
-| ------------------------------------------ | ---------------------------------------------- | ------------------- |
-| What is broken?                            | `npx nuxt-layerscope check --format json`      | `check(files)`      |
-| What are the layers and what may they use? | `npx nuxt-layerscope layers`                   | `layers()`          |
-| May this file use that symbol or layer?    | `npx nuxt-layerscope layers --format json`     | `can_use(from, to)` |
-| Who uses this symbol, and where is it?     | `npx nuxt-layerscope why <symbol>`             | `why(symbol)`       |
-| Which layer depends on which?              | `npx nuxt-layerscope graph --format json`      | `graph(level)`      |
-| How do I fix the findings of this file?    | `suggestion` in the report of `check`          | `suggest(file)`     |
-| Which files would move?                    | `npx nuxt-layerscope fix --dry-run`            | `suggest(file)`     |
-| What does nothing use?                     | `npx nuxt-layerscope unused`                   |                     |
-| What does my branch add?                   | `npx nuxt-layerscope drift --base origin/main` |                     |
+| Question                                   | CLI                                            | MCP tool                |
+| ------------------------------------------ | ---------------------------------------------- | ----------------------- |
+| What is broken?                            | `npx nuxt-layerscope check --format json`      | `check(files)`          |
+| What are the layers and what may they use? | `npx nuxt-layerscope layers`                   | `layers()`              |
+| Is there already a symbol for this?        | `npx nuxt-layerscope symbols --search <words>` | `symbols(search, from)` |
+| May this file use that symbol or layer?    | `npx nuxt-layerscope symbols --from <file>`    | `can_use(from, to)`     |
+| Who uses this symbol, and where is it?     | `npx nuxt-layerscope why <symbol>`             | `why(symbol)`           |
+| Which layer depends on which?              | `npx nuxt-layerscope graph --format json`      | `graph(level)`          |
+| How do I fix the findings of this file?    | `suggestion` in the report of `check`          | `suggest(file)`         |
+| Which files would move?                    | `npx nuxt-layerscope fix --dry-run`            | `suggest(file)`         |
+| What does nothing use?                     | `npx nuxt-layerscope unused`                   |                         |
+| What does my branch add?                   | `npx nuxt-layerscope drift --base origin/main` |                         |
 
 `npx nuxt-layerscope mcp` starts the MCP server. Its tools only read.
 

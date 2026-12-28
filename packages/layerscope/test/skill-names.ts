@@ -9,7 +9,9 @@ import { TOOLS } from '#src/mcp/tools/index.ts';
 const TERMS = new Set([
   ...'allow expose rules globals ignore layerscope import error'.split(' '),
   ...'rule file symbol fromLayer toLayer suggestion message'.split(' '),
-  ...'move leave shared check 0 1 2 layerscope.config.ts nuxt.config'.split(' '),
+  ...'status allowed not-allowed not-exposed move leave shared check 0 1 2 layerscope.config.ts nuxt.config'.split(
+    ' ',
+  ),
   'npx nuxi prepare',
 ]);
 
@@ -77,7 +79,7 @@ export function skillProblems(markdown: string): string[] {
     });
   // Outside code, nothing checks a name, so a command or a flag must not be there.
   const loose = prose.match(
-    /(?<=\s)--[a-z][\w-]*|\blayerscope (?:layers|check|fix|why|graph|mcp)\b/gu,
+    /(?<=\s)--[a-z][\w-]*|\blayerscope (?:layers|symbols|check|fix|why|graph|mcp)\b/gu,
   );
   return [
     ...(loose ?? []).map(text => `outside code: ${text}`),

@@ -14,6 +14,7 @@ layerscope <command> [options]
 | [`fix [root]`](#layerscope-fix)          | Print or make the file moves that fix boundary findings (only moves, no other suggestions) |
 | [`check [root]`](#layerscope-check)      | Check layer boundaries, including auto-imports                                             |
 | [`layers [root]`](#layerscope-layers)    | List the layers, highest priority first                                                    |
+| [`symbols [root]`](#layerscope-symbols)  | Find the components and auto-imports of the layers                                         |
 | [`why <symbol> [root]`](#layerscope-why) | List every use of a symbol and the layers it crosses                                       |
 | [`graph [root]`](#layerscope-graph)      | Print the dependency graph between layers or files                                         |
 | [`unused [root]`](#layerscope-unused)    | List components and auto-imports nothing references                                        |
@@ -422,6 +423,82 @@ The command only reports: it exits `0`, or `2` for a config or input problem.
 layer makes into other layers. `allow`, `expose`, `preset` and `replaces` can be `null`. `rules`
 has the severity of every rule; the example shows one.
 
+## `layerscope symbols`
+
+```bash
+layerscope symbols [root] [options]
+```
+
+Lists the components and auto-imports that your layers have, so you can find one before you write
+it again. In the [example project](https://github.com/hamedniroomand/nuxt-layerscope/tree/main/examples/shop):
+
+```bash
+layerscope symbols --search cart --from admin
+```
+
+```text
+  useCart      auto-import  shop  not-allowed  2 uses  layers/shop/app/composables/useCart.ts
+  CartSummary  component    shop  not-allowed  1 use   layers/shop/app/components/CartSummary.vue
+
+2 symbols match. "admin" may use none of them.
+```
+
+- Only symbols that a layer owns are listed: components, auto-imports (app, server and shared),
+  and with the registry also layouts and named middleware. Symbols of Nuxt, Vue and libraries are
+  not listed. With `--source types`, there are no layouts and no middleware.
+- A component with a `.client` and a `.server` file is one symbol with two files. An overridden
+  symbol is listed with the file that Nuxt uses. A name that means another file in the app than in
+  the server has a row for each file.
+- `uses` is the number of places that [`why`](#layerscope-why) lists for the symbol.
+- The allowed symbols come first, then the ones with more uses, then by name. Symbols that are not
+  allowed are listed too: they exist, so do not write a copy.
+
+| Option              | Default               | Description                                                                 |
+| ------------------- | --------------------- | --------------------------------------------------------------------------- |
+| `--search <text>`   |                       | Each word must be in the name or in the path, without case. No fuzzy search |
+| `--from <from>`     |                       | A layer or a file that wants to use the symbols: adds a status              |
+| `--kind <kind>`     |                       | `component`, `auto-import`, `layout` or `middleware`                        |
+| `--allowed`         |                       | Leave out what `--from` may not use. Needs `--from`                         |
+| `--limit <n>`       | `50`                  | The most symbols to list, from 1 to 500                                     |
+| `--format <format>` | `text`                | `text` or `json`                                                            |
+| `--config <file>`   | `layerscope.config.*` | Config file, relative to the root                                           |
+| `--prepare`         |                       | Run `nuxi prepare` first                                                    |
+| `--source <source>` | `auto`                | [Symbol source](#source)                                                    |
+| `--verbose`         |                       | Print where symbols were read from                                          |
+
+The `status` has the words and the rules of the `can_use` tool of the
+[MCP server](../guide/coding-tools#mcp-server): `same-layer`, `unrestricted`, `allowed`,
+`not-allowed` or `not-exposed`. A path in `--from` is relative to the current directory, and the
+file does not have to exist yet. For a file, only the symbols of its context are listed: a page
+does not get server utils. For a layer, `can_use` answers about the app symbol when the server has
+another file with the same name.
+
+The command only reports: it exits `0`, also without a match, or `2` for a config or input problem.
+
+`--format json` gives the same data as the `symbols` tool. File paths are relative to the project
+root. `from` and `mayUse` are `null` without `--from`, and then a symbol has no `status` and no
+`allowed`:
+
+```json
+{
+  "from": { "layer": "admin" },
+  "symbols": [
+    {
+      "name": "useCart",
+      "kind": "auto-import",
+      "layer": "shop",
+      "files": ["layers/shop/app/composables/useCart.ts"],
+      "uses": 2,
+      "status": "not-allowed",
+      "allowed": false
+    }
+  ],
+  "total": 1,
+  "mayUse": 0,
+  "omitted": 0
+}
+```
+
 ## `layerscope why`
 
 ```bash
@@ -548,7 +625,7 @@ Every command works with flags only and never prompts, so it is safe in scripts,
 
 | Code | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | No errors (warnings do not fail), a baseline was written, `why` found the symbol, or `init`/`drift`/`fix`/`graph`/`unused` ran (`drift` without growth or a failed `--fail-on-loosening`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `0`  | No errors (warnings do not fail), a baseline was written, `why` found the symbol, or `init`/`drift`/`fix`/`layers`/`symbols`/`graph`/`unused` ran (`drift` without growth or a failed `--fail-on-loosening`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `1`  | `check`: an error finding is not in the baseline, or `--strict-baseline` and the baseline has fixed entries; `drift --fail-on-growth`: the code has errors that the baseline at the base ref does not have; `drift --fail-on-loosening`: the config is looser than at the base ref                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `2`  | Config or input problem: invalid config, unknown layer, missing or stale generated files, a component or auto-import dir that layerscope cannot open, a file that the generated types refer to that layerscope cannot reach, `why` found no use, invalid baseline file, a `drift` baseline that is outside the git repository or is a symbolic link on the base ref, a `drift` git error while it lists the renamed files, `drift --fail-on-loosening` when the config cannot be compared, empty `--baseline` value, a `--config` value that is empty, a number, missing or given more than once, a config file or a folder on its path that layerscope cannot read, a config file or a baseline file that layerscope cannot write, `--strict-baseline` with `--update-baseline` or `--watch`, a refused or stopped `fix --apply` |
 

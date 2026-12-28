@@ -142,6 +142,15 @@ writes the list of the findings (up to 200) and then the drift report to the job
 `comment` (`true` posts the drift report on the pull request, one comment for each root) and
 `version` (used through `npx` when the project does not install `nuxt-layerscope`).
 
+### `layerscope symbols [root]`
+
+Find the components and auto-imports of your layers before you write one again. `--search` takes
+words, and `--from <layer or file>` says which ones may be used there.
+
+```bash
+npx layerscope symbols --search cart --from admin
+```
+
 ### `layerscope layers [root]`
 
 Lists the layers, highest priority first: where each one comes from, what it may use, what it

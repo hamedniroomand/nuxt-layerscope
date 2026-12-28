@@ -24,7 +24,8 @@ export interface SymbolTarget {
   exposure: Exposure;
 }
 
-function matches(edge: Edge, query: string): boolean {
+/** Whether an edge is a use of the name, as `why` reads it. */
+export function usesName(edge: Edge, query: string): boolean {
   if (edge.symbol === query) {
     return true;
   }
@@ -46,7 +47,7 @@ export function findUses(
   config: LayerscopeConfig,
 ): SymbolTarget[] {
   const targets = new Map<string, SymbolTarget>();
-  for (const edge of result.edges.filter(candidate => matches(candidate, query))) {
+  for (const edge of result.edges.filter(candidate => usesName(candidate, query))) {
     const key = edge.to ?? `external:${edge.external}`;
     let target = targets.get(key);
     if (target === undefined) {

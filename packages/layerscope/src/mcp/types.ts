@@ -17,7 +17,15 @@ export interface Schema {
 }
 
 /** A failure that the assistant can read and act on: it becomes a result with `isError`. */
-export class ToolError extends Error {}
+export class ToolError extends Error {
+  /** More data for the assistant. It is a second text block, after the message. */
+  public readonly extra: object | undefined;
+
+  public constructor(message: string, extra?: object) {
+    super(message);
+    this.extra = extra;
+  }
+}
 
 export interface Tool {
   name: string;

@@ -4,10 +4,11 @@ import { join } from 'pathe';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { ProjectSession } from '#src/mcp/session.ts';
-import { NUXT4_ROOT } from '#test/fixtures.ts';
+import { MATRIX_ROOT, NUXT4_ROOT } from '#test/fixtures.ts';
 
 import type { CanUseData } from './mcp-helpers.ts';
 import { callTool, dataOf, request, sessionFor } from './mcp-helpers.ts';
+import { sessionWith } from './symbols-helpers.ts';
 import { tempDir } from './watch-project.ts';
 
 function withLayers(layers: string): ProjectSession {
@@ -141,5 +142,40 @@ describe('can_use for a symbol', () => {
     const hidden = await canUse('admin', 'getCartStore', session);
     expect(hidden).toMatchObject({ allowed: false, status: 'not-exposed' });
     expect(hidden.reason).toContain('exposes only CartSummary');
+  });
+});
+
+describe('can_use for a name that it does not know', () => {
+  it('gives up to 3 names that have its words, and keeps the message', async () => {
+    const result = await callTool('can_use', { from: 'admin', to: 'storeCart' });
+    expect(result.isError).toBe(true);
+    expect(result.content[0]?.text).toBe('"storeCart" is not a layer or a known symbol.');
+    expect(JSON.parse(result.content[1]?.text ?? '')).toEqual({ similar: ['getCartStore'] });
+    const many = await callTool('can_use', { from: 'admin', to: 'use' });
+    const { similar } = JSON.parse(many.content[1]?.text ?? '') as { similar: string[] };
+    expect(similar).toHaveLength(3);
+  });
+
+  it('gives no second block without a match', async () => {
+    const result = await callTool('can_use', { from: 'admin', to: 'nothing' });
+    expect(result.content).toHaveLength(1);
+  });
+
+  it('refuses a mistyped layer in from', async () => {
+    expect(await failure('admni', 'useCart')).toContain('"admni" is not a layer or a file');
+  });
+});
+
+describe('can_use for a layout and a named middleware', () => {
+  it('applies the rules of check', async () => {
+    const session = sessionWith(MATRIX_ROOT);
+    expect(await canUse('shop', 'panel', session)).toMatchObject({
+      status: 'not-allowed',
+      to: { layer: 'theme', kind: 'layout' },
+    });
+    expect(await canUse('theme', 'guard', session)).toMatchObject({
+      status: 'same-layer',
+      to: { layer: 'theme', kind: 'middleware' },
+    });
   });
 });

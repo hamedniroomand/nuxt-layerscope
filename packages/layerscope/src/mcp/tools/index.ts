@@ -5,6 +5,15 @@ import { canUseTool } from './can-use.ts';
 import { graphTool } from './graph.ts';
 import { layersTool } from './layers.ts';
 import { suggestTool } from './suggest.ts';
+import { symbolsTool } from './symbols.ts';
 import { whyTool } from './why.ts';
 
-export const TOOLS: Tool[] = [checkTool, whyTool, layersTool, canUseTool, suggestTool, graphTool];
+export const TOOLS: Tool[] = [
+  checkTool,
+  whyTool,
+  layersTool,
+  symbolsTool,
+  canUseTool,
+  suggestTool,
+  graphTool,
+];
