@@ -23,6 +23,7 @@ afterEach(() => {
 
 interface Result {
   code: number | null;
+  stdout: string;
   stderr: string;
 }
 
@@ -34,9 +35,6 @@ async function closedReader(
 ): Promise<Result> {
   const child = spawn(process.execPath, [BIN, ...args], { stdio: ['pipe', 'pipe', 'pipe'] });
   child[stream].destroy();
-  if (stream === 'stderr') {
-    child.stdout.resume();
-  }
   // A baseline crash can close the input pipe before the test writes its request.
   child.stdin.on('error', () => {
     // The process may already be closed.
@@ -46,6 +44,10 @@ async function closedReader(
   } else {
     child.stdin.write(input);
   }
+  let stdout = '';
+  child.stdout.setEncoding('utf8').on('data', (text: string) => {
+    stdout += text;
+  });
   let stderr = '';
   child.stderr.setEncoding('utf8').on('data', (text: string) => {
     stderr += text;
@@ -61,7 +63,7 @@ async function closedReader(
       child.once('close', resolve);
     });
     expect(timedOut, stderr).toBe(false);
-    return { code, stderr };
+    return { code, stdout, stderr };
   } finally {
     clearTimeout(timer);
     child.stdin.destroy();
@@ -76,8 +78,17 @@ describe('One-shot CLI output to a closed pipe', () => {
   });
 
   it('ignores a closed diagnostic reader without failing the command', async () => {
-    const result = await closedReader(['graph', fixture()], undefined, 'stderr');
+    // `--verbose` makes the command write to stderr.
+    const args = ['graph', fixture(), '--verbose'];
+    const complete = spawnSync(process.execPath, [BIN, ...args], {
+      encoding: 'utf8',
+      timeout: 30_000,
+    });
+    expect(complete.stderr).not.toBe('');
+    const result = await closedReader(args, undefined, 'stderr');
     expect(result.code).toBe(0);
+    expect(result.stdout).not.toBe('');
+    expect(result.stdout).toBe(complete.stdout);
   });
 
   it('preserves violations for a report larger than a pipe buffer', async () => {

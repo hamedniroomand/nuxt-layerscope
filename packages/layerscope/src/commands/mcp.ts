@@ -56,6 +56,7 @@ export async function mcp(
       version: packageVersion(),
       input: process.stdin,
       write: stdout.rpc,
+      outputClosed,
       ...(startupError === undefined ? {} : { startupError }),
     });
   } catch (error) {

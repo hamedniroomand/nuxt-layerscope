@@ -36,4 +36,26 @@ describe('runMcp', () => {
     const tools = list.result?.tools as { name: string }[];
     expect(tools.map(tool => tool.name)).toEqual(TOOLS.map(tool => tool.name));
   });
+
+  it('does not handle the requests it already read after the client is gone', async () => {
+    const input = new PassThrough();
+    const outputClosed = new AbortController();
+    const written: string[] = [];
+    const done = runMcp({
+      rootDir: NUXT4_ROOT,
+      source: 'auto',
+      baseline: 'layerscope-baseline.json',
+      version: '1.2.3',
+      input,
+      write: text => {
+        written.push(text);
+        outputClosed.abort();
+      },
+      outputClosed: outputClosed.signal,
+    });
+    // One chunk: a complete second line, and a last line without a line break.
+    input.end(line(1, 'ping') + line(2, 'ping') + line(3, 'ping').trimEnd());
+    expect(await done).toBe(0);
+    expect(written.map(text => (JSON.parse(text) as Reply).id)).toEqual([1]);
+  });
 });
