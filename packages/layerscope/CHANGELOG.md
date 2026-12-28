@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.1
+
+### Patch Changes
+
+- [#298](https://github.com/hamedniroomand/nuxt-layerscope/pull/298) [`978b734`](https://github.com/hamedniroomand/nuxt-layerscope/commit/978b7342a1b68740d40af4757a30d7bcd86719ab) - Load the layers with the `@nuxt/kit` that the Nuxt of the project uses. Before, a newer `@nuxt/kit` in the `node_modules` of a Nuxt 3 project could stop the CLI with "Failed to load Nuxt config".
+
 ## 0.13.0
 
 ### Minor Changes
