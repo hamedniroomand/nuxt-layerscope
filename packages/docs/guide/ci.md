@@ -62,6 +62,16 @@ request, the commit before the push on a push, the base of the merge group in a 
 [Stop the baseline from growing](./baseline#stop-the-baseline-from-growing)). Without the action,
 run `layerscope drift --base origin/main --format markdown`.
 
+### A looser config
+
+A change can hide its own errors: it adds a layer to `allow`, or sets a rule to `off`. The report
+and the pull request comment then list the changes and the hidden errors (see
+[A looser config](../reference/cli#a-looser-config)). Set `fail-on-loosening: true` to fail the job
+then. A wider `allow` can be the right decision: add the label `layerscope: accept loosening` to
+the pull request to accept it. The workflow must run again on the label event (see
+[Drift summary](../reference/github-action#drift-summary)). Without the action, add
+`--fail-on-loosening` to `drift`.
+
 ### Without the action
 
 The action is a thin wrapper; the command alone does the same:

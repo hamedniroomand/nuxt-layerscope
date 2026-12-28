@@ -47,7 +47,7 @@ layer uses something it isn't allowed to.
 - Works with Nuxt 3 and 4, local, npm and remote layers
 - Checks the app, `server/` and `shared/`
 - `init` writes a starter config, and each finding comes with a suggested fix
-- Cycle detection, presets and a drift report that shows what a pull request adds and fixes
+- Cycle detection, presets and a drift report that shows what a pull request adds and fixes, and whether it made the config looser
 - Baselines for existing projects and a GitHub Action for CI
 - `layers`, `why`, `graph` and `unused` commands, an ESLint plugin and a DevTools tab
 

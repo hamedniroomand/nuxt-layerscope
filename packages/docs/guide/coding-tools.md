@@ -92,6 +92,14 @@ The full shape is in [Output formats](../reference/output#json).
    the code as the message says.
 5. Run `layerscope check` again. A fix is done when the finding is gone and no new one appeared.
 
+## Check the config in review
+
+A looser `allow` is the shortest way to a green run. So do not trust the instructions alone:
+[`layerscope drift`](../reference/cli#a-looser-config) compares the config with the one on the base
+branch, and shows the reviewer what is looser and which errors this hides. Add
+`--fail-on-loosening`, or `fail-on-loosening: true` in the
+[GitHub Action](../reference/github-action#inputs), to fail the check then.
+
 ## MCP server
 
 `layerscope mcp` starts a [Model Context Protocol](https://modelcontextprotocol.io) server over
