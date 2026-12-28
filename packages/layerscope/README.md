@@ -360,8 +360,8 @@ module records them on `nuxi prepare`, `dev` and `build`; use one place or the o
    auto-import.
 4. With the module, symbols come from `.nuxt/layerscope/registry.json`, recorded from Nuxt's own
    hooks: `components:dirs` and `components:extend` (every scanned component, including
-   overridden ones), `imports:context` (app auto-imports), Nitro's unimport context (server
-   auto-imports) and `getLayerDirectories()` (layers in priority order). The file has a versioned
+   overridden ones), `imports:context` (app auto-imports), Nitro's unimport context or, on Nuxt 5
+   (experimental), Nuxt's server builder (server auto-imports) and `getLayerDirectories()` (layers in priority order). The file has a versioned
    schema; a registry from an incompatible release is ignored with a note.
 5. Without the module, components come from `.nuxt/components.d.ts` (or
    `.nuxt/types/components.d.ts`) and auto-imports from `.nuxt/types/*imports.d.ts`. On Nuxt 3,

@@ -70,6 +70,9 @@ Check the following:
   Then the message names the context that has it, for example `"useCart" is an auto-import only in
   the app context, not in the server context`, and does not suggest `globals`: move the code, or
   move the symbol to `shared/` (when the symbol is your code).
+- **Did the module find the server auto-imports?** `nuxi prepare` prints `found no server
+  auto-imports` when a layer has files in `server/utils`, but the module read no server
+  auto-import. Then update `nuxt-layerscope` and Nuxt. Nuxt 5 support is experimental.
 - **Is it a component?** A component is not an auto-import in code, except in `h()` in a `.vue`,
   `.jsx` or `.tsx` file. Then the message says that the name is a component. In the app context, use
   it in a template or import it from `#components`. Server and shared code cannot use a component.

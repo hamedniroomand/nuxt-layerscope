@@ -1,5 +1,3 @@
-import { isAbsolute, resolve } from 'pathe';
-
 import type { ProjectConfig } from '#src/config/effective.ts';
 import { layersForModule } from '#src/nuxt/layers.ts';
 import type {
@@ -18,15 +16,10 @@ import { packageVersion } from '#src/version.ts';
 
 import { recordComponentDirs, shadowedBy } from './components.ts';
 import { ImportDirRecorder, mergeImportDirs } from './import-dirs.ts';
-import {
-  NitroImports,
-  activeImports,
-  registryImports,
-  resolveAlias,
-  shadowedImports,
-} from './imports.ts';
+import { activeImports, aliasedFile, registryImports, shadowedImports } from './imports.ts';
 import type { Component, ComponentsDir, Nitro, Nuxt, Unimport, UnimportImport } from './nuxt.ts';
 import { onNitroInit, readNuxtIgnore, usesNuxtContent } from './nuxt.ts';
+import { ServerImports, shadowedServerImports } from './server-imports.ts';
 import { recordNamedFiles, recordShadowedFiles, shadowedServerRoutes } from './shadowed-files.ts';
 
 const SERVER_PLACEHOLDER = '/components/server-placeholder';
@@ -68,7 +61,7 @@ export class RegistryCollector {
   private appImports: Unimport | null = null;
   private nitro: Nitro | null = null;
   private readonly importDirs = new ImportDirRecorder();
-  private readonly nitroImports = new NitroImports();
+  private readonly serverImports: ServerImports;
   /** The app part of the last collect. */
   private app: AppPart | null = null;
   /** Nuxt scanned the app again after the last collect read the app part. */
@@ -77,6 +70,7 @@ export class RegistryCollector {
   public constructor(nuxt: Nuxt, config: ProjectConfig) {
     this.config = config;
     this.nuxt = nuxt;
+    this.serverImports = new ServerImports(nuxt);
   }
 
   public install(): void {
@@ -109,7 +103,7 @@ export class RegistryCollector {
     onNitroInit(nuxt, async nitro => {
       this.nitro = nitro;
       if (nuxt.options.dev) {
-        await this.nitroImports.start(nitro.unimport);
+        await this.serverImports.start(nitro);
       }
     });
   }
@@ -146,21 +140,21 @@ export class RegistryCollector {
    * scan of Nuxt until the next file event. The stale error for that file then stays until the
    * next scan or `nuxi prepare`.
    *
-   * The Nitro part is read again in each collect, in any order: the collect scans the dirs of
-   * Nitro again with Nitro's own unimport (see `NitroImports`).
+   * The Nitro part is read again in each collect: the collect scans the dirs of Nitro again with
+   * Nitro's own unimport (see `NitroImports`), or asks the server builder (see `ServerImports`).
    */
   public async collect(): Promise<Registry> {
     const { rootDir } = this.nuxt.options;
-    const [app, nitroDirs, server, serverRoutes] = await Promise.all([
+    const [app, nitroDirs, serverRoutes] = await Promise.all([
       this.appPart(),
       this.importDirs.recordNitro(rootDir, this.nitro),
-      this.nitroImports.read(this.nitro?.unimport, this.nuxt.options.rootDir),
       shadowedServerRoutes(this.nitro),
     ]);
+    const server = await this.serverImports.read(this.nitro, nitroDirs ?? []);
     // Only after the read. Nitro scans its import dirs before `nitro:init`, and Nuxt can sort the
     // dirs in `nitro:init` (4.6.2 does). The entries get the order of the sorted dirs, and so the
     // real winner, from the scan of the read.
-    const serverImports = await this.shadowedServerImports(server.context);
+    const lost = await shadowedServerImports(this.nitro, server.context, this.serverAliases());
     const importDirs =
       app.importDirs === null || nitroDirs === null
         ? null
@@ -187,7 +181,7 @@ export class RegistryCollector {
       shadowedPages: app.shadowedPages,
       shadowedImports: app.shadowedImports,
       shadowedServerRoutes: serverRoutes,
-      shadowedServerImports: serverImports,
+      shadowedServerImports: lost,
       componentDirs: app.componentDirs,
       importDirs,
       nuxtIgnore: readNuxtIgnore(this.nuxt),
@@ -197,6 +191,16 @@ export class RegistryCollector {
       middleware: app.middleware,
       ...(Object.keys(this.config).length > 0 ? { config: this.config } : {}),
     };
+  }
+
+  /** Whether the last collect found no types file of the server auto-imports to read. */
+  public awaitsServerTypes(): boolean {
+    return this.serverImports.awaitsTypes;
+  }
+
+  /** Call after the last collect. */
+  public async reportMissingTypes(): Promise<void> {
+    await this.serverImports.reportMissingTypes();
   }
 
   /** Whether the last collect recorded the file in an import dir of Nitro. */
@@ -235,25 +239,13 @@ export class RegistryCollector {
     return this.app;
   }
 
-  /**
-   * The server auto-imports that Nitro does not use. Only a file in a server dir is kept: Nitro
-   * also scans `shared/utils`, where the app can use another file than Nitro.
-   */
-  private async shadowedServerImports(context: Unimport | undefined): Promise<ShadowedFile[]> {
-    const dirs = (this.nitro?.options.scanDirs ?? []).map(dir => `${resolve(dir)}/`);
-    const aliases = this.serverAliases();
-    const shadowed = await shadowedImports(context ?? null, path => this.toFile(path, aliases));
-    return shadowed.filter(entry => dirs.some(dir => entry.file.startsWith(dir)));
-  }
-
   /** The aliases of Nitro: the aliases of Nuxt, and the aliases that Nitro adds or changes. */
   private serverAliases(): Record<string, string> {
     return { ...this.nuxt.options.alias, ...this.nitro?.options.alias };
   }
 
-  private toFile(path: string, aliases: Record<string, string> = this.nuxt.options.alias): string {
-    const file = resolveAlias(path, aliases);
-    return isAbsolute(file) ? resolve(file) : file;
+  private toFile(path: string): string {
+    return aliasedFile(path, this.nuxt.options.alias);
   }
 
   private toComponent(component: Component): RegistryComponent {
@@ -282,11 +274,7 @@ export class RegistryCollector {
   }
 
   private async componentDirs(): Promise<RegistryComponentDir[]> {
-    const { alias, extensions } = this.nuxt.options;
-    const dirs = await recordComponentDirs(
-      this.dirs.map(dir => ({ ...dir, path: resolve(resolveAlias(dir.path, alias)) })),
-      extensions,
-    );
+    const dirs = await recordComponentDirs(this.dirs, this.nuxt.options);
     return dirs;
   }
 

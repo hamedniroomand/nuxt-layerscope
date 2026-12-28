@@ -51,7 +51,9 @@ with the Nuxt module enabled, so both symbol sources are tested.
 
 Every fixture has an expected-findings snapshot in `test/snapshots/findings`. CI runs the
 `matrix` fixture on the latest Nuxt 3.x, Nuxt 4.0 and the latest 4.x; a snapshot must hold on
-all of them.
+all of them. CI also runs it on the Nuxt `5x` dist-tag (experimental). That job does not block a
+merge. That run has its own expected findings, `matrix.nuxt5.txt` and `matrix.nuxt5.types.txt`,
+because Nuxt 5 auto-imports less and its `.d.ts` files have less.
 
 If the setup fails with `"nuxi prepare" failed in the … fixture`, run `vp install`: new fixture
 dependencies are the usual cause.
