@@ -67,6 +67,14 @@ function validateExpose(expose: unknown, where: string): void {
   }
 }
 
+/** `overrides` and `overridable`: entries as in `expose`, and none of them empty. */
+function validateOverride(entries: unknown, where: string): void {
+  validateExpose(entries, where);
+  if (isNames(entries) && entries.some(entry => entry.trim() === '')) {
+    throw new LayerscopeError(`${where} must not hold an empty entry`);
+  }
+}
+
 function validatePreset(preset: unknown, file: string): void {
   if (preset === undefined) {
     return;
@@ -125,6 +133,8 @@ export function validateConfig(config: LayerscopeConfig, file: string): void {
   for (const [name, layer] of Object.entries(config.layers ?? {})) {
     validateAllow(layer.allow, `${file}: layers.${name}.allow`);
     validateExpose(layer.expose, `${file}: layers.${name}.expose`);
+    validateOverride(layer.overrides, `${file}: layers.${name}.overrides`);
+    validateOverride(layer.overridable, `${file}: layers.${name}.overridable`);
     if (layer.path !== undefined && layer.source !== undefined) {
       throw new LayerscopeError(`${file}: layers.${name} sets both "path" and "source"; use one`);
     }

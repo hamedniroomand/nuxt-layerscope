@@ -1,12 +1,31 @@
-import { statSync } from 'node:fs';
-
 import { isAbsolute } from 'pathe';
 
-import { ruleSeverity } from '#src/config/rules.ts';
+import { REGISTRY_ONLY_RULES, ruleSeverity } from '#src/config/rules.ts';
 import type { OwnerLookup } from '#src/nuxt/owner.ts';
 import type { Registry, ShadowedFile, ShadowedPage } from '#src/registry/schema.ts';
 import type { Finding, LayerscopeConfig, RuleName } from '#src/types.ts';
-import { isGone, realPath } from '#src/utils/fs.ts';
+import { isMissing, realPath } from '#src/utils/fs.ts';
+
+import { verdictOf } from './overrides.ts';
+import type { Replaced, ReplacedKind } from './overrides.ts';
+
+export { overrideNotes } from './overrides.ts';
+
+/**
+ * How a message ends that says a file is overridden, or `null` when the config accepts the
+ * override, so there is no finding.
+ */
+function overriddenBy(config: LayerscopeConfig, replaced: Replaced): string | null {
+  const verdict = verdictOf(config, replaced);
+  if (verdict === 'accepted') {
+    return null;
+  }
+  const { from, to, target } = replaced;
+  const winner = to === null ? target : `layer "${to.name}"`;
+  const reason =
+    verdict === 'forbidden' ? `: layer "${from.name}" does not let other layers replace it` : '';
+  return `is overridden by ${winner}${reason}`;
+}
 
 /** Components a higher-priority layer replaces, so accidental overrides are visible. */
 export function shadowedFindings(
@@ -27,7 +46,11 @@ export function shadowedFindings(
       return [];
     }
     const to = ownerOf(target);
-    const winner = to === null ? target : `layer "${to.name}"`;
+    const { name } = component;
+    const ending = overriddenBy(config, { kind: 'component', name, file, from, target, to });
+    if (ending === null) {
+      return [];
+    }
     const finding: Finding = {
       rule: 'shadowed-component',
       severity,
@@ -38,23 +61,10 @@ export function shadowedFindings(
       fromLayer: from.name,
       toLayer: to?.name ?? null,
       target,
-      message: `Component <${component.name}> of layer "${from.name}" is overridden by ${winner}`,
+      message: `Component <${component.name}> of layer "${from.name}" ${ending}`,
     };
     return [finding];
   });
-}
-
-/** Whether the file is gone. Only `ENOENT` and `ENOTDIR` mean gone: other errors are thrown. */
-function isMissing(file: string): boolean {
-  try {
-    statSync(file);
-    return false;
-  } catch (error) {
-    if (isGone((error as NodeJS.ErrnoException).code)) {
-      return true;
-    }
-    throw error;
-  }
 }
 
 /** How the message names the file that Nuxt does not use, for example `Layout "default"`. */
@@ -62,7 +72,7 @@ type Describe<T> = (entry: T) => string;
 
 function kindFindings<T extends ShadowedFile>(
   entries: T[],
-  rule: RuleName,
+  [rule, kind]: [RuleName, ReplacedKind],
   describe: Describe<T>,
   ownerOf: OwnerLookup,
   config: LayerscopeConfig,
@@ -90,7 +100,10 @@ function kindFindings<T extends ShadowedFile>(
     if (to?.name === from.name) {
       return [];
     }
-    const winner = to === null ? target : `layer "${to.name}"`;
+    const ending = overriddenBy(config, { kind, name: entry.name, file, from, target, to });
+    if (ending === null) {
+      return [];
+    }
     const finding: Finding = {
       rule,
       severity,
@@ -101,7 +114,7 @@ function kindFindings<T extends ShadowedFile>(
       fromLayer: from.name,
       toLayer: to?.name ?? null,
       target,
-      message: `${describe(entry)} of layer "${from.name}" is overridden by ${winner}`,
+      message: `${describe(entry)} of layer "${from.name}" ${ending}`,
     };
     return [finding];
   });
@@ -126,39 +139,65 @@ export function shadowedFileFindings(
   return [
     ...kindFindings(
       registry.shadowedLayouts,
-      'shadowed-layout',
+      ['shadowed-layout', 'layout'],
       entry => `Layout "${entry.name}"`,
       ownerOf,
       config,
     ),
     ...kindFindings(
       registry.shadowedMiddleware,
-      'shadowed-middleware',
+      ['shadowed-middleware', 'middleware'],
       entry => `Middleware "${entry.name}"`,
       ownerOf,
       config,
     ),
-    ...kindFindings(registry.shadowedPages, 'shadowed-page', describePage, ownerOf, config),
+    ...kindFindings(
+      registry.shadowedPages,
+      ['shadowed-page', 'page'],
+      describePage,
+      ownerOf,
+      config,
+    ),
     ...kindFindings(
       registry.shadowedServerRoutes,
-      'shadowed-server-route',
+      ['shadowed-server-route', 'server-route'],
       entry => `Server route "${entry.name}"`,
       ownerOf,
       config,
     ),
     ...kindFindings(
       registry.shadowedImports,
-      'shadowed-auto-import',
+      ['shadowed-auto-import', 'auto-import'],
       entry => `Auto-import "${entry.name}"`,
       ownerOf,
       config,
     ),
     ...kindFindings(
       registry.shadowedServerImports,
-      'shadowed-auto-import',
+      ['shadowed-auto-import', 'auto-import'],
       entry => `Server auto-import "${entry.name}"`,
       ownerOf,
       config,
     ),
   ];
+}
+
+/**
+ * How many files of other layers each layer overrides: what the shadowed rules report, whatever
+ * severity the config gives them. A file that is in two lists counts once.
+ */
+export function replacedFileCounts(registry: Registry, ownerOf: OwnerLookup): Map<string, number> {
+  const all: LayerscopeConfig = {
+    rules: Object.fromEntries(REGISTRY_ONLY_RULES.map(rule => [rule, 'warn'])),
+  };
+  const files = new Map<string, Set<string>>();
+  for (const { fromLayer, toLayer, file } of [
+    ...shadowedFindings(registry, ownerOf, all),
+    ...shadowedFileFindings(registry, ownerOf, all),
+  ]) {
+    if (toLayer !== null && toLayer !== fromLayer) {
+      files.set(toLayer, (files.get(toLayer) ?? new Set()).add(file));
+    }
+  }
+  return new Map([...files].map(([layer, replaced]) => [layer, replaced.size]));
 }

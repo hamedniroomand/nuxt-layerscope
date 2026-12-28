@@ -1,20 +1,16 @@
 import { resolve } from 'pathe';
 
-import { createAnalysisEnv } from '#src/analyze/analysis-env.ts';
-import type { AnalysisEnv } from '#src/analyze/file-analysis.ts';
 import { effectiveConfig } from '#src/config/effective.ts';
 import { loadConfigSync } from '#src/config/load.ts';
 import { nameLayers } from '#src/nuxt/layers.ts';
-import { createOwnerLookup } from '#src/nuxt/owner.ts';
-import { readRegistry, tableFromRegistry } from '#src/registry/read.ts';
-import type { Layer, LayerscopeConfig } from '#src/types.ts';
+import { readRegistry } from '#src/registry/read.ts';
 import { realPath } from '#src/utils/fs.ts';
 
-export interface Project {
+import type { ProjectData } from './project-data.ts';
+import { projectData } from './project-data.ts';
+
+export interface Project extends ProjectData {
   rootDir: string;
-  config: LayerscopeConfig;
-  env: AnalysisEnv;
-  layers: Layer[];
 }
 
 export type ProjectLoad = { ok: true; project: Project } | { ok: false; message: string };
@@ -32,17 +28,8 @@ export function loadProject(rootDir: string): ProjectLoad {
   }
   const config = effectiveConfig(fileConfig, read.registry.config);
   const layers = nameLayers(read.registry.layers, rootDir, config);
-  const table = tableFromRegistry(read.registry, buildDir);
-  // Every finding is computed; ESLint's own rule severities decide what is reported.
-  const lintConfig: LayerscopeConfig = {
-    ...config,
-    rules: {
-      ...config.rules,
-      'layer-boundary': 'error',
-      'layer-internal': 'error',
-      'unresolved-reference': 'warn',
-    },
+  return {
+    ok: true,
+    project: { rootDir, ...projectData(read.registry, config, layers, buildDir) },
   };
-  const env = createAnalysisEnv(table, createOwnerLookup(layers), buildDir, lintConfig, layers);
-  return { ok: true, project: { rootDir, config: lintConfig, env, layers } };
 }

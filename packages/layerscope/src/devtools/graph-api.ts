@@ -1,5 +1,6 @@
 import { relative } from 'pathe';
 
+import { URL_RULES } from '#src/config/rules.ts';
 import { buildGraph } from '#src/graph/index.ts';
 import type { Layout } from '#src/graph/layout.ts';
 import { createOwnerLookup } from '#src/nuxt/owner.ts';
@@ -21,7 +22,9 @@ function pairKey(from: string, to: string | null): string {
 function violationsByPair(findings: Finding[]): Map<string, { count: number; error: boolean }> {
   const pairs = new Map<string, { count: number; error: boolean }>();
   for (const finding of findings) {
-    if (finding.toLayer === null || finding.toLayer === finding.fromLayer) {
+    // The graph does not count the uses by URL, so it has no edge for their findings.
+    const byUrl = URL_RULES.some(({ rule }) => rule === finding.rule);
+    if (byUrl || finding.toLayer === null || finding.toLayer === finding.fromLayer) {
       continue;
     }
     const key = pairKey(finding.fromLayer, finding.toLayer);

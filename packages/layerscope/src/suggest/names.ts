@@ -106,13 +106,14 @@ function starFile(path: string): string | null {
  * exports, which Nuxt auto-imports too. A default export is named after the file, or after its dir
  * for an `index` file. As in unimport, only a name with `-`, `_` or `.` is changed to camelCase.
  * A relative `export * from` adds the names of that file, as in unimport. `seen` stops a cycle.
+ * `text` is for a file that is at another state than on disk.
  */
-export function exportedNames(file: string, seen = new Set<string>()): FileNames {
-  if (seen.has(file) || !existsSync(file)) {
+export function exportedNames(file: string, seen = new Set<string>(), text?: string): FileNames {
+  if (seen.has(file) || (text === undefined && !existsSync(file))) {
     return { names: [], unknown: false };
   }
   seen.add(file);
-  const source = readFileSync(file, 'utf8');
+  const source = text ?? readFileSync(file, 'utf8');
   const names: string[] = [];
   let unknown = false;
   let hasDefault = false;

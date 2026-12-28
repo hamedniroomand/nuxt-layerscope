@@ -1,34 +1,20 @@
-import type { OwnerLookup } from '#src/nuxt/owner.ts';
 import type { SymbolTarget } from '#src/nuxt/symbols.ts';
 import type { FileScan, ImportRef, Named } from '#src/scan/types.ts';
-import type {
-  Context,
-  Edge,
-  Finding,
-  Layer,
-  Reference,
-  ReferenceKind,
-  Severity,
-  TypeImports,
-} from '#src/types.ts';
+import type { Context, Edge, Finding, Layer, Reference, ReferenceKind } from '#src/types.ts';
 import { lineColumn } from '#src/utils/position.ts';
 
+import type { AnalysisEnv } from './analysis-env.ts';
 import { CONTEXTS, contextOf } from './files.ts';
-import type { ImportEnv, ImportOutcome, ImportTarget } from './import-refs.ts';
-import { edgeTarget, isIgnored, lookupAutoImports, outcomesOf } from './import-refs.ts';
+import type { ImportOutcome, ImportTarget } from './import-refs.ts';
+import { edgeTarget, isIgnored, locateUse, lookupAutoImports, outcomesOf } from './import-refs.ts';
 import { pageNameUses } from './page-names.ts';
 import { GLOBALS_HINT, unresolvedName } from './unresolved-messages.ts';
+import { urlEdges } from './url-edges.ts';
 
 /** The files whose `h(CartSummary)` and JSX tags Nuxt changes to the component: its loader reads no others. */
 const RENDER_FILE = /\.(?:vue|jsx|tsx)$/u;
 
-export interface AnalysisEnv extends ImportEnv {
-  ownerOf: OwnerLookup;
-  identifiers: Set<string>;
-  components: Set<string>;
-  typeImports: TypeImports;
-  unresolvedSeverity: Severity;
-}
+export type { AnalysisEnv } from './analysis-env.ts';
 
 /** Turns one file's scan into dependency edges and unresolved-reference findings. */
 export class FileAnalysis {
@@ -36,6 +22,8 @@ export class FileAnalysis {
   /** Uses in a type position: `typeof x`, and `import type` when types are ignored. Not in `edges`. */
   public readonly typeEdges: Edge[] = [];
   public readonly unresolved: Finding[] = [];
+  /** Uses of a server route or a page by URL. Not in `edges`: only the URL rules read them. */
+  public urlEdges: Edge[] = [];
   /** Renders a component chosen at runtime, so any component may be used. */
   public hasDynamicComponent = false;
   /** Why part of the file is not read; `null` when all of it is. The first reason is kept. */
@@ -91,6 +79,11 @@ export class FileAnalysis {
       this.addEdge(use.kind, use.name, use.offset, use.target);
     }
     this.addImports(scan);
+    this.urlEdges = urlEdges(scan, this.env, {
+      layer: this.layer.name,
+      context: this.context,
+      reference: (kind, symbol, offset) => this.reference(kind, symbol, offset),
+    });
     return this;
   }
 
@@ -241,19 +234,19 @@ export class FileAnalysis {
     type = false,
   ): void {
     const edges = type ? this.typeEdges : this.edges;
-    // Ownership first: a layer installed from npm owns its files under node_modules.
-    const toLayer = target.to === null ? null : this.env.ownerOf(target.to);
-    const isPackage = toLayer === null && target.external !== null;
-    const to = isPackage ? null : target.to;
-    const external = toLayer === null ? (target.external ?? 'unknown') : null;
+    const use = { kind, symbol, fromLayer: this.layer.name };
+    const used = locateUse(this.env, use, target);
+    const { to, external, winner } = used;
     // A name can be two symbols (in two contexts); each target has its own edge.
-    if (!this.firstSeen(`${type ? 'type\0' : ''}${kind}\0${symbol}\0${to ?? external}`)) {
+    const key = `${kind}\0${symbol}\0${to ?? external}\0${winner ?? ''}`;
+    if (!this.firstSeen(`${type ? 'type\0' : ''}${key}`)) {
       // A second import of the same file adds its names to the edge that stands for both.
       const known = edges.find(
         edge =>
           edge.kind === kind &&
           edge.symbol === symbol &&
           edge.to === to &&
+          edge.winner === winner &&
           edge.external === external,
       );
       if (known?.names !== undefined && names !== undefined) {
@@ -268,9 +261,7 @@ export class FileAnalysis {
     edges.push({
       ...this.reference(kind, symbol, offset),
       fromLayer: this.layer.name,
-      to,
-      toLayer: toLayer?.name ?? null,
-      external,
+      ...used,
       ...(names === undefined ? {} : { names }),
     });
   }

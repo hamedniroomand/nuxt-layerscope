@@ -101,21 +101,21 @@ changes; new fields can be added without it, so ignore fields you do not know.
 
 Finding fields:
 
-| Field                    | Description                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rule`                   | `layer-boundary`, `layer-cycle`, `layer-internal`, `unresolved-reference`, `shadowed-component`, `shadowed-layout`, `shadowed-middleware`, `shadowed-page`, `shadowed-server-route` or `shadowed-auto-import`                                                                                                                                                                                  |
-| `severity`               | `error` or `warn`                                                                                                                                                                                                                                                                                                                                                                              |
-| `file`, `line`, `column` | Where the reference is; 1-based                                                                                                                                                                                                                                                                                                                                                                |
-| `symbol`                 | Identifier, component name, import specifier, or layout or route middleware name, the name or path of an overridden file, or the route of an overridden server route file (for example `GET /api/hello`)                                                                                                                                                                                       |
-| `fromLayer`              | Layer of the file                                                                                                                                                                                                                                                                                                                                                                              |
-| `toLayer`                | Layer the symbol resolves to, or `null` for packages and unresolved references, and for a shadowed rule when the winner is in no layer                                                                                                                                                                                                                                                         |
-| `target`                 | File the symbol resolves to, when known                                                                                                                                                                                                                                                                                                                                                        |
-| `allowed`                | For `layer-boundary`: the layers `fromLayer` may use whole                                                                                                                                                                                                                                                                                                                                     |
-| `scoped`                 | For `layer-boundary`: the layers `fromLayer` may use in part, as `{ layer, only }` entries                                                                                                                                                                                                                                                                                                     |
-| `exposed`                | For `layer-internal`: what the layer of the symbol makes public, from its `expose` list                                                                                                                                                                                                                                                                                                        |
-| `unread`                 | For `unresolved-reference`: `true` for a part of a file that layerscope parsed but could not read, for example an `import()` with a path that is not a fixed string. A file that does not parse has no `unread` field                                                                                                                                                                          |
-| `suggestion`             | For `layer-boundary` and `layer-internal`: `action` (`move`, `allow`, `expose`, `leave`), `message`, `impact`; `move` adds `layer` and `file`, `allow` can add `only`, `expose` adds the entry to add. `impact` has `fixes` (findings cleared), and for a move `files` (files that use the file) and `imports` (imports that `fix` lists for the move), and for an allow `edges` (edges added) |
-| `message`                | Human-readable description                                                                                                                                                                                                                                                                                                                                                                     |
+| Field                    | Description                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rule`                   | `layer-boundary`, `layer-cycle`, `layer-internal`, `unresolved-reference`, `shadowed-component`, `shadowed-layout`, `shadowed-middleware`, `shadowed-page`, `shadowed-server-route`, `shadowed-auto-import`, `layer-server-route` or `layer-page`                                                                                                                                                                                  |
+| `severity`               | `error` or `warn`                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `file`, `line`, `column` | Where the reference is; 1-based                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `symbol`                 | Identifier, component name, import specifier, or layout or route middleware name, the name or path of an overridden file, or the route of an overridden server route file (for example `GET /api/hello`), or the URL path of a use by URL                                                                                                                                                                                          |
+| `fromLayer`              | Layer of the file                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `toLayer`                | Layer the symbol resolves to, or `null` for packages and unresolved references, and for a shadowed rule when the winner is in no layer                                                                                                                                                                                                                                                                                             |
+| `target`                 | File the symbol resolves to, when known                                                                                                                                                                                                                                                                                                                                                                                            |
+| `allowed`                | For `layer-boundary`, `layer-server-route` and `layer-page`: the layers `fromLayer` may use whole                                                                                                                                                                                                                                                                                                                                  |
+| `scoped`                 | For the same rules: the layers `fromLayer` may use in part, as `{ layer, only }` entries                                                                                                                                                                                                                                                                                                                                           |
+| `exposed`                | For `layer-internal` and the two URL rules: what the layer of the symbol makes public, from its `expose` list                                                                                                                                                                                                                                                                                                                      |
+| `unread`                 | For `unresolved-reference`: `true` for a part of a file that layerscope parsed but could not read, for example an `import()` with a path that is not a fixed string. A file that does not parse has no `unread` field                                                                                                                                                                                                              |
+| `suggestion`             | For `layer-boundary`, `layer-internal`, `layer-server-route` and `layer-page`: `action` (`move`, `allow`, `expose`, `leave`), `message`, `impact`; `move` adds `layer` and `file`, `allow` can add `only`, `expose` adds the entry to add. `impact` has `fixes` (findings cleared), and for a move `files` (files that use the file) and `imports` (imports that `fix` lists for the move), and for an allow `edges` (edges added) |
+| `message`                | Human-readable description                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ## `sarif`
 
@@ -255,3 +255,91 @@ config has `ignore` patterns), `package-layers` (a layer is installed as a packa
 `outside-root` (layers outside the project root that are not installed as packages, with
 `layers`: their names). Only `unreadable` has `files`. Each file is relative to the current
 directory. `reason` is a short text, not a fixed code.
+
+## `plan` output
+
+`layerscope plan` supports `text` and `json`. The JSON report has `version: 1`. File paths are
+relative to the project root:
+
+```json
+{
+  "version": 1,
+  "layer": { "name": "cart", "path": "layers/cart" },
+  "files": [
+    {
+      "from": "app/composables/useCart.ts",
+      "to": "layers/cart/app/composables/useCart.ts",
+      "byHand": null
+    }
+  ],
+  "uses": [{ "layer": "root", "symbols": [{ "name": "useUser", "uses": 1 }] }],
+  "usedBy": [{ "layer": "root", "symbols": [{ "name": "useCart", "uses": 1 }] }],
+  "bothWays": [
+    {
+      "fromLayer": "cart",
+      "toLayer": "root",
+      "symbol": "useUser",
+      "file": "app/composables/useCart.ts"
+    }
+  ],
+  "takeToo": ["app/utils/cartTotal.ts"],
+  "imports": [
+    {
+      "file": "app/pages/checkout.vue",
+      "line": 2,
+      "column": 25,
+      "from": "~/composables/useCart",
+      "to": "#layers/cart/app/composables/useCart"
+    }
+  ],
+  "config": { "cart": { "allow": ["root"], "expose": ["useCart"] } },
+  "accepted": [],
+  "conflicts": [],
+  "blindSpots": [{ "kind": "test-files" }],
+  "unresolved": [],
+  "dynamicComponentFiles": [],
+  "globalComponents": []
+}
+```
+
+| Key                     | Content                                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `files`                 | The selected files. `to` is `null` for a file to move by hand, and `byHand` says why                |
+| `uses`, `usedBy`        | By layer: what the new layer uses, and what uses it. `uses` counts places                           |
+| `bothWays`              | The uses between two layers that use each other; `file` uses `symbol`                               |
+| `takeToo`               | Files that only the selected files use. They are not counted in the other keys                      |
+| `imports`               | Each import to change, at its place today. `to` is `null` when you have to write it yourself        |
+| `config`                | By layer, the keys to set in `layers`: `allow`, `expose`, and `path` when your layers declare paths |
+| `accepted`              | `fromLayer` and `toLayer` pairs that the config allows and that `check` reports today               |
+| `conflicts`             | `kind`, `name`, the moved `file`, the `other` file, and the `winner` layer (`null` when not known)  |
+| `blindSpots`            | As in [`unused` output](#unused-output), without `outside-root`                                     |
+| `unresolved`            | `file`, `line` and `symbol` of the references in the moved files that do not resolve                |
+| `dynamicComponentFiles` | Files that choose a component at runtime, so a use can be missing                                   |
+| `globalComponents`      | Moved global components, which Vue can render by name                                               |
+
+## `affected` output
+
+[`layerscope affected`](./cli#layerscope-affected) writes the layer names, one on each line.
+`--format json` also says why each layer is in the list. The MCP tool `affected` gives the same
+data:
+
+```json
+{
+  "changed": ["shop"],
+  "affected": [
+    { "layer": "root", "via": "shop" },
+    { "layer": "shop", "via": null },
+    { "layer": "admin", "via": "shop" }
+  ]
+}
+```
+
+- `changed`: the layers that own a changed file.
+- `affected`: the changed layers and the ones that the change reaches, `root` first, then in
+  priority order.
+- `via`: one reason. `null` for a changed layer. A layer name: the layer uses that layer.
+  `config`: a change that reaches the whole app, so every layer has it. `name`: a name that the
+  layer uses or has can mean another file now, or a change of a file that wraps every page. `app`:
+  `root` with no other reason, because the app is built from all layers.
+
+With no change, both lists are empty.

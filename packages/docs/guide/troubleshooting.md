@@ -70,6 +70,9 @@ Check the following:
   Then the message names the context that has it, for example `"useCart" is an auto-import only in
   the app context, not in the server context`, and does not suggest `globals`: move the code, or
   move the symbol to `shared/` (when the symbol is your code).
+- **Did the module find the server auto-imports?** `nuxi prepare` prints `found no server
+  auto-imports` when a layer has files in `server/utils`, but the module read no server
+  auto-import. Then update `nuxt-layerscope` and Nuxt. Nuxt 5 support is experimental.
 - **Is it a component?** A component is not an auto-import in code, except in `h()` in a `.vue`,
   `.jsx` or `.tsx` file. Then the message says that the name is a component. In the app context, use
   it in a template or import it from `#components`. Server and shared code cannot use a component.
@@ -148,7 +151,8 @@ and route middleware names in `definePageMeta()` and `setPageLayout()`. A file t
 or a middleware of a layer that it may not use gives a `layer-boundary` or `layer-internal` error.
 A new rule can also give new findings. For example, `shadowed-server-route` reports a server route
 file that Nitro does not use, and `shadowed-auto-import` also reports a server util that Nitro does
-not use. Fix the code, or accept the findings with `layerscope check --update-baseline`.
+not use. `layer-server-route` reports a call such as `useFetch('/api/orders')` to a route of a layer
+that the file may not use. Fix the code, or accept the findings with `layerscope check --update-baseline`.
 
 ## "Unknown option" in the GitHub Action
 

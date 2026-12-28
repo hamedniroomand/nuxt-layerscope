@@ -13,7 +13,7 @@ import { realPath } from '#src/utils/fs.ts';
 import { forgetCommonJs, importNative, isNodeModule } from './native.ts';
 import { validateConfig } from './validate.ts';
 
-const CONFIG_NAMES = [
+export const CONFIG_NAMES = [
   'layerscope.config.ts',
   'layerscope.config.mts',
   'layerscope.config.js',
@@ -106,6 +106,24 @@ function requireConfig(file: string): unknown {
   } catch (error) {
     throw loadFailed(file, error);
   }
+}
+
+/**
+ * A config from its text, with no file written. `file` is the name it has in the project, so its
+ * imports resolve from there. `label` names it in messages. `drift` reads the config at a git ref.
+ */
+export async function evalConfig(
+  source: string,
+  file: string,
+  label: string,
+): Promise<LayerscopeConfig> {
+  const module = (await createLoader().evalModule(source, {
+    filename: file,
+    id: file,
+    async: true,
+    forceTranspile: true,
+  })) as { default?: unknown } | null;
+  return toConfig(module?.default ?? module, label);
 }
 
 /** For callers that cannot await, such as lint rules. */

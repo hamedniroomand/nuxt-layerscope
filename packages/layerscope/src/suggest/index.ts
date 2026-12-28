@@ -10,10 +10,10 @@ import type {
 } from '#src/types.ts';
 import { createYielder } from '#src/utils/yield.ts';
 
-import { allowSuggestion, exposeSuggestion } from './allow.ts';
+import { allowSuggestion, exposeSuggestion, urlSuggestion } from './allow.ts';
 import { acceptedBy, bare } from './baseline.ts';
 import type { Context } from './context.ts';
-import { createContext, isLocal, reaches } from './context.ts';
+import { createContext, isLocal, isUrlFinding, reaches } from './context.ts';
 import { moveSuggestion, pickTarget } from './move.ts';
 import { droppedMoves, withPlanCounts } from './plan.ts';
 import { rootBaseSuggestion, rootIsBase } from './root-hint.ts';
@@ -33,6 +33,9 @@ function leaveSuggestion(from: string, to: string, dropped: boolean): Suggestion
 }
 
 function suggest(context: Context, finding: Finding): Suggestion {
+  if (isUrlFinding(finding)) {
+    return urlSuggestion(context, finding);
+  }
   if (finding.rule === 'layer-internal') {
     return exposeSuggestion(context, finding);
   }
@@ -93,7 +96,9 @@ async function suggestAll(context: Context, findings: Finding[]): Promise<Findin
   const result: Finding[] = [];
   for (const finding of findings) {
     result.push(
-      finding.rule === 'layer-boundary' || finding.rule === 'layer-internal'
+      finding.rule === 'layer-boundary' ||
+        finding.rule === 'layer-internal' ||
+        isUrlFinding(finding)
         ? { ...finding, suggestion: suggestionFor(finding) }
         : finding,
     );

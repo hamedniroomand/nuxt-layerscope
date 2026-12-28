@@ -14,6 +14,7 @@ export const WATCHED = [
   'tsconfig.shared.json',
   'types/imports.d.ts',
   'types/nitro-imports.d.ts',
+  'types/server-globals.d.ts',
   'types/shared-imports.d.ts',
   'types/components.d.ts',
 ];

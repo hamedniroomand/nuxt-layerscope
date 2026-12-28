@@ -27,6 +27,12 @@ export function resolveAlias(path: string, aliases: AliasMap): string {
   return key === undefined ? path : aliases[key] + path.slice(key.length);
 }
 
+/** The path with its alias resolved. A package specifier stays as it is. */
+export function aliasedFile(path: string, aliases: Record<string, string>): string {
+  const file = resolveAlias(path, aliases);
+  return isAbsolute(file) ? resolve(file) : file;
+}
+
 function byName<T extends { name: string }>(entries: T[]): T[] {
   return entries.toSorted((a, b) => compareStrings(a.name, b.name));
 }

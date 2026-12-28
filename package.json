@@ -20,7 +20,7 @@
     "changeset:version": "changeset version && node scripts/sync-example-range.mjs && node scripts/sync-action-version.mjs && vp fmt"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "^1.0.1",
+    "@changesets/changelog-github": "^2.0.1",
     "@changesets/cli": "^3.2.0",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",

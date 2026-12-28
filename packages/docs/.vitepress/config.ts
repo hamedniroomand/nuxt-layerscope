@@ -189,6 +189,7 @@ export default defineConfig({
             link('layers', 'Nuxt layers', '/guide/layers'),
             link('package', 'Nuxt module', '/guide/nuxt-module'),
             link('archive', 'Baseline', '/guide/baseline'),
+            link('arrow-right', 'Move a feature into a layer', '/guide/move-a-feature'),
             link('git-pull-request', 'Check layer boundaries in CI', '/guide/ci'),
           ],
         },

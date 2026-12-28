@@ -47,9 +47,12 @@ layer uses something it isn't allowed to.
 - Works with Nuxt 3 and 4, local, npm and remote layers
 - Checks the app, `server/` and `shared/`
 - `init` writes a starter config, and each finding comes with a suggested fix
-- Cycle detection, presets and a drift report that shows what a pull request adds and fixes
+- Cycle detection, presets and a drift report that shows what a pull request adds and fixes, and whether it made the config looser
 - Baselines for existing projects and a GitHub Action for CI
-- `why`, `graph` and `unused` commands, an ESLint plugin and a DevTools tab
+- `layers`, `symbols`, `why`, `graph` and `unused` commands, an ESLint plugin and a DevTools tab
+- `affected` lists the layers that a change touches, so CI can test only those
+- `plan` shows what breaks when files become a new layer: see
+  [Move a feature into a layer](https://layerscope.kitdev.space/guide/move-a-feature)
 
 ## Quick start
 
@@ -87,8 +90,10 @@ Everything else lives at **[layerscope.kitdev.space](https://layerscope.kitdev.s
 [CI](https://layerscope.kitdev.space/guide/ci) and
 [troubleshooting](https://layerscope.kitdev.space/guide/troubleshooting).
 
-Using a coding assistant? See [Coding assistants](https://layerscope.kitdev.space/guide/coding-tools)
-and [`llms.txt`](https://layerscope.kitdev.space/llms.txt).
+Using a coding assistant? The package ships an agent skill. Install it with `npx skills sync`, or
+with `npx skills add hamedniroomand/nuxt-layerscope` when layerscope is not installed. See
+[Coding assistants](https://layerscope.kitdev.space/guide/coding-tools) and
+[`llms.txt`](https://layerscope.kitdev.space/llms.txt).
 
 ## Contributing
 

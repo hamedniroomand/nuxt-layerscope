@@ -1,4 +1,4 @@
-import { REGISTRY_ONLY_RULES } from '#src/config/rules.ts';
+import { REGISTRY_ONLY_RULES, URL_RULES } from '#src/config/rules.ts';
 import type { AnalyzeResult, BaselineEntry } from '#src/types.ts';
 
 /** `layer-boundary useCart → web (×2)` */
@@ -30,7 +30,9 @@ export function updateHint(command: string): string {
  * rules cannot run, so their entries are not known to be fixed.
  */
 export function failsStrict(entry: BaselineEntry, result: AnalyzeResult): boolean {
-  return !(REGISTRY_ONLY_RULES.includes(entry.rule) && result.source === 'types');
+  const needsRegistry =
+    REGISTRY_ONLY_RULES.includes(entry.rule) || URL_RULES.some(({ rule }) => rule === entry.rule);
+  return !(needsRegistry && result.source === 'types');
 }
 
 /** The fixed entries that `--strict-baseline` fails. */

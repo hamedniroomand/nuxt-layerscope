@@ -32,14 +32,16 @@ jobs:
           # changelog-github finds the pull request of each changeset from the git history.
           fetch-depth: 0
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+      - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
         with:
           node-version: '24'
           cache: true
           run-install: true
       - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
-          version-script: vp run changeset:version
+          # A cached script does not get GITHUB_TOKEN, and changelog-github needs it (vite.config.ts
+          # turns the cache on for scripts).
+          version-script: vp run --no-cache changeset:version
           pr-title: 'chore(release): version packages'
           commit-message: 'chore(release): version packages'
           github-token: ${{ secrets.RELEASE_PR_TOKEN || github.token }}

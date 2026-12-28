@@ -4,7 +4,8 @@
 # token to this step. A token that the workflow sets in its env still reaches the CLI. The folder
 # has `text.md` (the comment without its marker), `label` (the root) and `state` (`report`, `failed`
 # or `skipped`). For growth.sh, it also has `grew` (the base) when INPUT_FAIL_ON_GROWTH is on and
-# the report shows growth, and `nobase` when the event has no base commit. The output `dir` is its
+# the report shows growth, `loosened` (the base) when INPUT_FAIL_ON_LOOSENING is on and the config
+# is looser, and `nobase` when the event has no base commit. The output `dir` is its
 # path.
 # A pull request compares with the tip of its base branch (GITHUB_BASE_REF). A push or a merge group
 # compares with BASE_SHA, the commit before the push or the base of the merge group. BASE_SHA is
@@ -82,6 +83,7 @@ if [ -n "$INPUT_BASELINE" ]; then args+=(--baseline "$INPUT_BASELINE"); fi
 if [ -n "$INPUT_CONFIG" ]; then args+=(--config "$INPUT_CONFIG"); fi
 if [ "$INPUT_PREPARE" = "true" ]; then args+=(--prepare); fi
 if [ "${INPUT_FAIL_ON_GROWTH:-}" = "true" ]; then args+=(--fail-on-growth); fi
+if [ "${INPUT_FAIL_ON_LOOSENING:-}" = "true" ]; then args+=(--fail-on-loosening); fi
 
 # The root as the reader sees it, and the heading of the comment.
 label="$(root_label)"
@@ -92,12 +94,17 @@ report="$(mktemp)"
 status=0
 "$(dirname "$0")/layerscope.sh" "${args[@]}" > "$report" || status=$?
 
-# Exit 1 is growth only with the growth line: the wrapper (npx) can also exit 1. The growth line is a
-# whole line, as growthSentence and formatGrowthMarkdown write it.
-if [ "$status" -eq 1 ] &&
-  grep -qE '^\*\*✖ The code has [0-9]+ errors? that the baseline at .* does not have \(--fail-on-growth\)\.\*\*$' "$report"; then
-  printf '%s' "$base" > "$dir/grew"
-  status=0
+# Exit 1 is growth or a looser config only with its line: the wrapper (npx) can also exit 1. Each
+# line is a whole line, as the sentences and the markdown ends of the CLI write them.
+if [ "$status" -eq 1 ]; then
+  if grep -qE '^\*\*✖ The code has [0-9]+ errors? that the baseline at .* does not have \(--fail-on-growth\)\.\*\*$' "$report"; then
+    printf '%s' "$base" > "$dir/grew"
+    status=0
+  fi
+  if grep -qE '^\*\*✖ The config is looser than at .* \(--fail-on-loosening\)\.\*\*$' "$report"; then
+    printf '%s' "$base" > "$dir/loosened"
+    status=0
+  fi
 fi
 
 if [ "$status" -ne 0 ]; then

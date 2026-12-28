@@ -1,4 +1,6 @@
+import type { BaselineResult } from './baseline/types.ts';
 import type { SymbolTable } from './nuxt/symbols.ts';
+import type { Overrides } from './rules/overrides.ts';
 
 export type Severity = 'off' | 'warn' | 'error';
 
@@ -12,7 +14,9 @@ export type RuleName =
   | 'shadowed-middleware'
   | 'shadowed-page'
   | 'shadowed-server-route'
-  | 'shadowed-auto-import';
+  | 'shadowed-auto-import'
+  | 'layer-server-route'
+  | 'layer-page';
 
 export type PresetName = 'layered' | 'stacked' | 'features';
 
@@ -44,15 +48,22 @@ export interface Layer {
   defaultImports?: boolean;
 }
 
-/** `layout` and `middleware`: a name in `definePageMeta()` or `setPageLayout()`. */
-export type ReferenceKind = 'auto-import' | 'component' | 'import' | 'layout' | 'middleware';
+/** `layout`, `middleware`: a name in `definePageMeta()`. `server-route`, `page`: a use by URL. */
+export type ReferenceKind =
+  | 'auto-import'
+  | 'component'
+  | 'import'
+  | 'layout'
+  | 'middleware'
+  | 'page'
+  | 'server-route';
 
 export interface Reference {
   file: string;
   line: number;
   column: number;
   kind: ReferenceKind;
-  /** Identifier, component name, import specifier, or layout or route middleware name. */
+  /** Identifier, component name, import specifier, layout or route middleware name, or URL path. */
   symbol: string;
 }
 
@@ -61,6 +72,11 @@ export interface Edge extends Reference {
   /** `null` when the target is outside every layer. */
   to: string | null;
   toLayer: string | null;
+  /**
+   * Set when the use counts for a file that an accepted override replaces: the file that Nuxt
+   * uses. `to` is then the replaced file.
+   */
+  winner?: string;
   /** Package or virtual module name for targets outside every layer. */
   external: string | null;
   /** `import` edges: the names the statement imports, with `default` and `*` as written. */
@@ -71,6 +87,10 @@ export interface Edge extends Reference {
    * rewrite each import.
    */
   sites?: { line: number; column: number }[];
+  /** `server-route` edges: the method of the call, or `null` when it is not fixed. */
+  method?: string | null;
+  /** URL edges: the other files of the layer that the URL reaches. A rule reports only all. */
+  otherFiles?: string[];
 }
 
 export type SuggestionAction = 'move' | 'allow' | 'expose' | 'leave';
@@ -137,6 +157,10 @@ export interface LayerRule {
   allow?: AllowEntry[];
   /** What other layers may use of this layer: names or globs. Without it, all of it is public. */
   expose?: string[];
+  /** What this layer replaces in other layers on purpose: names or globs. */
+  overrides?: string[];
+  /** What other layers may replace: names or globs. Without it, `overrides` of the winner decides. */
+  overridable?: string[];
   /** Layer root relative to the project root; names a layer or declares it without @nuxt/kit. */
   path?: string;
   /** The `extends` source of a remote layer (`github:org/repo`); names the layer c12 cloned from it. */
@@ -177,27 +201,7 @@ export type ResolutionSource = 'registry' | 'types';
 /** `auto` reads the registry when the Nuxt module wrote one, and the `.d.ts` files otherwise. */
 export type SourceOption = ResolutionSource | 'auto';
 
-/**
- * A finding counts by rule, file, symbol and target layer, never by line. A `layer-cycle` finding
- * counts without its file.
- */
-export interface BaselineEntry {
-  rule: RuleName;
-  /** Relative to the project root. */
-  file: string;
-  symbol: string;
-  toLayer: string | null;
-  /** How often the key occurs; defaults to 1. */
-  count?: number;
-}
-
-export interface BaselineResult {
-  file: string;
-  /** Findings present in the baseline, left out of `findings`. */
-  suppressed: Finding[];
-  /** Entries that no longer occur and can be removed with `--update-baseline`. */
-  removable: BaselineEntry[];
-}
+export type { BaselineEntry, BaselineResult } from './baseline/types.ts';
 
 export interface UnreadFile {
   file: string;
@@ -233,6 +237,11 @@ export interface AnalyzeResult {
   /** File the symbols were read from. */
   sourceFile: string;
   layers: Layer[];
+  /**
+   * How many files of other layers each layer overrides, by layer name; a layer that overrides
+   * none is left out. Missing without the registry.
+   */
+  replacedFiles?: Map<string, number>;
   files: string[];
   edges: Edge[];
   findings: Finding[];
@@ -243,6 +252,11 @@ export interface AnalyzeResult {
    * layouts and the named route middleware.
    */
   symbols: SymbolTable;
+  /**
+   * Where a use of a symbol goes when it is the winner of an accepted override; `null` when it
+   * stays. `edges` already have it: it is for callers that build a use from `symbols`.
+   */
+  redirect?: Overrides['redirect'];
   /**
    * Files rendering a component chosen at runtime (`<component :is>`, `<NuxtIsland :name>`,
    * `resolveComponent(x)` or `resolveDynamicComponent(x)`).
@@ -266,6 +280,8 @@ export interface AnalyzeResult {
    * Only `findUnused` reads them.
    */
   typeEdges: Edge[];
+  /** Uses by URL, for `layer-server-route` and `layer-page` only. */
+  urlEdges: Edge[];
   /** Files with code that layerscope cannot read: their uses are missing from `edges`. */
   unreadFiles: UnreadFile[];
   /** Set when a baseline was applied; `findings` then holds only the new ones. */

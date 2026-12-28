@@ -113,6 +113,21 @@ export function assertConfigOption(value: unknown): void {
 }
 
 /**
+ * The text of a flag, or `undefined` without it. The option parser gives a number for an empty
+ * value and for a value like `007`, so the text then comes from the arguments as written.
+ */
+export function textOption(flag: string, value: unknown, rawArgs: string[]): string | undefined {
+  if (Array.isArray(value)) {
+    throw new LayerscopeError(`${flag} was given more than once. Give it one time.`);
+  }
+  if (typeof value !== 'number') {
+    return typeof value === 'string' ? value : undefined;
+  }
+  const at = rawArgs.findLastIndex(arg => arg === flag || arg.startsWith(`${flag}=`));
+  return rawArgs[at] === flag ? rawArgs[at + 1] : rawArgs[at]?.slice(flag.length + 1);
+}
+
+/**
  * The value of `--summary`. The option parser gives a number for an empty value and for a value
  * like `2024`, and a list for a flag that is given more than once, as for `--baseline`.
  */

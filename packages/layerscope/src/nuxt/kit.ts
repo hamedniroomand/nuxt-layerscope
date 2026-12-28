@@ -67,24 +67,25 @@ function findPackageDir(from: string, name: string): string | null {
 }
 
 /**
- * Whether the Nuxt of the project scans `types` in `srcDir` for auto-imports, as Nuxt 4.6 and
- * later do. `false` when no `nuxt` package is found, or its package.json has no string `version`
- * that starts with a major and a minor number. A package.json that is not an object or not JSON
- * throws.
+ * The major and minor number of the Nuxt of the project, or `null` when no `nuxt` package is
+ * found, or its package.json has no string `version` that starts with them. A package.json that is
+ * not an object or not JSON throws.
  */
-export function nuxtScansSrcTypes(rootDir: string): boolean {
+export function nuxtVersion(rootDir: string): [major: number, minor: number] | null {
   const dir = findPackageDir(rootDir, 'nuxt');
   if (dir === null) {
-    return false;
+    return null;
   }
   const { version } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
     version?: unknown;
   };
   const match = typeof version === 'string' ? /^(\d+)\.(\d+)/u.exec(version) : null;
-  if (match === null) {
-    return false;
-  }
-  const [major, minor] = [Number(match[1]), Number(match[2])];
+  return match === null ? null : [Number(match[1]), Number(match[2])];
+}
+
+/** Whether the Nuxt of the project scans `types` in `srcDir` for auto-imports, as 4.6+ do. */
+export function nuxtScansSrcTypes(rootDir: string): boolean {
+  const [major, minor] = nuxtVersion(rootDir) ?? [0, 0];
   return major > 4 || (major === 4 && minor >= 6);
 }
 

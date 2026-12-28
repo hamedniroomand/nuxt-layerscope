@@ -7,15 +7,19 @@ The package installs a `layerscope` command. Without installing, run it as
 layerscope <command> [options]
 ```
 
-| Command                                  | Description                                                                                |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [`init [root]`](#layerscope-init)        | Write a starter config from today's dependencies                                           |
-| [`drift [root]`](#layerscope-drift)      | Say how many errors the code adds and fixes                                                |
-| [`fix [root]`](#layerscope-fix)          | Print or make the file moves that fix boundary findings (only moves, no other suggestions) |
-| [`check [root]`](#layerscope-check)      | Check layer boundaries, including auto-imports                                             |
-| [`why <symbol> [root]`](#layerscope-why) | List every use of a symbol and the layers it crosses                                       |
-| [`graph [root]`](#layerscope-graph)      | Print the dependency graph between layers or files                                         |
-| [`unused [root]`](#layerscope-unused)    | List components and auto-imports nothing references                                        |
+| Command                                              | Description                                                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [`init [root]`](#layerscope-init)                    | Write a starter config from today's dependencies                                           |
+| [`drift [root]`](#layerscope-drift)                  | Say how many errors the code adds and fixes                                                |
+| [`fix [root]`](#layerscope-fix)                      | Print or make the file moves that fix boundary findings (only moves, no other suggestions) |
+| [`check [root]`](#layerscope-check)                  | Check layer boundaries, including auto-imports                                             |
+| [`layers [root]`](#layerscope-layers)                | List the layers, highest priority first                                                    |
+| [`symbols [root]`](#layerscope-symbols)              | Find the components and auto-imports of the layers                                         |
+| [`affected [root] [...files]`](#layerscope-affected) | List the layers that a change touches                                                      |
+| [`why <symbol> [root]`](#layerscope-why)             | List every use of a symbol and the layers it crosses                                       |
+| [`graph [root]`](#layerscope-graph)                  | Print the dependency graph between layers or files                                         |
+| [`unused [root]`](#layerscope-unused)                | List components and auto-imports nothing references                                        |
+| [`mcp [root]`](#layerscope-mcp)                      | Start an MCP server for coding assistants                                                  |
 
 `root` is the Nuxt project root and defaults to the current directory. `layerscope --help` and
 `layerscope <command> --help` print the options.
@@ -40,12 +44,12 @@ for the usual shape: shared code in root, and feature layers that use only root.
 under such a preset, so it fits only when root uses no other layer. When a plain preset
 fits, `init` suggests it, because it is stricter.
 
-| Option            | Default               | Description                                                                                                                                                                                  |
-| ----------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--config <file>` | `layerscope.config.*` | Where to write the config, relative to the root. By default, the existing config file, or `layerscope.config.ts` when there is none                                                          |
-| `--baseline`      |                       | Also write a baseline with the findings still reported: the file that the `baseline` key of the config names, else `layerscope-baseline.json`                                                |
-| `--force`         |                       | Replace the existing config file or baseline. The new config keeps the keys of the old one, and the `expose`, `path` and `source` of each layer. It writes a new `allow` list for each layer |
-| `--dry-run`       |                       | Print the proposal and write nothing                                                                                                                                                         |
+| Option            | Default               | Description                                                                                                                                                                                                              |
+| ----------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--config <file>` | `layerscope.config.*` | Where to write the config, relative to the root. By default, the existing config file, or `layerscope.config.ts` when there is none                                                                                      |
+| `--baseline`      |                       | Also write a baseline with the findings still reported: the file that the `baseline` key of the config names, else `layerscope-baseline.json`                                                                            |
+| `--force`         |                       | Replace the existing config file or baseline. The new config keeps the keys of the old one, and the `expose`, `overrides`, `overridable`, `path` and `source` of each layer. It writes a new `allow` list for each layer |
+| `--dry-run`       |                       | Print the proposal and write nothing                                                                                                                                                                                     |
 
 Also takes `--prepare`, `--source` and `--verbose`. Without `--force`, `init` exits `2` when a
 config already exists, or a baseline with `--baseline`.
@@ -54,12 +58,12 @@ With `--force`, `init` writes a new `allow` list for each layer. It keeps the ot
 config, such as `baseline`, `rules` and `ignore`. It keeps their values, not the comments or the
 code that made them. A value that is not plain data, such as a function or a RegExp, stops
 `init --force` with an error. Remove that key, then run init again. `init` keeps the `expose`,
-`path` and `source` keys of each old layer that has them. `init` uses these keys in its analysis. So
-it names the layers as `check` does. The baseline has the findings that `expose` causes. When a
-layer in the old config has one of these keys and `init` cannot find that layer, `init` stops and
-writes nothing. Remove or fix that entry, and run `init` again. An old layer entry that has none of
-these keys, for example one that has only `allow`, is not kept. When the old config does not load,
-`init` replaces it and prints a note.
+`overrides`, `overridable`, `path` and `source` keys of each old layer that has them. `init` uses
+these keys in its analysis. So it names the layers as `check` does. The baseline has the findings
+that `expose` causes. When a layer in the old config has one of these keys and `init` cannot find
+that layer, `init` stops and writes nothing. Remove or fix that entry, and run `init` again. An old
+layer entry that has none of these keys, for example one that has only `allow`, is not kept. When
+the old config does not load, `init` replaces it and prints a note.
 
 With `--force`, `init` replaces the config file that exists, whatever its name. Without `--config`,
 it does not write a second config.
@@ -76,7 +80,7 @@ is not `.nuxt`, the new config sets `buildDir`, so `check` reads the same place.
 `init` also exits `2` when the `layerscope` key of `nuxt.config` sets options, and it names the keys.
 It reads the data that Nuxt recorded in the build directory. After you move the keys to `layerscope.config.ts`
 and remove the key, run `layerscope init --prepare --dry-run` and copy the layers and edges you
-need. `init --force --prepare` keeps the keys that you moved, and the `expose`, `path` and `source`
+need. `init --force --prepare` keeps the keys that you moved, and the `expose`, `overrides`, `overridable`, `path` and `source`
 of each layer. It writes a new `allow` list for each layer.
 
 With `--source auto` (the default), `init` prints a note on stderr after the summary when it finds
@@ -171,7 +175,7 @@ hook.
 ## `layerscope drift`
 
 ```bash
-layerscope drift [root] [--base origin/main] [--format text|markdown|json] [--fail-on-growth]
+layerscope drift [root] [--base origin/main] [--format text|markdown|json] [--fail-on-growth] [--fail-on-loosening]
 ```
 
 Compares the errors that the code has now with the [baseline](../guide/baseline) committed on the
@@ -191,7 +195,7 @@ count. Warnings do not fail `check`, so they can get to the base branch without 
 - An entry of the base baseline counts as fixed when the code does not have it now. This is also
   true for an entry that was fixed on the base without `--update-baseline`.
 - If the current config sets a rule to `warn` or `off`, the entries of that rule do not count as
-  added or fixed.
+  added or fixed. `drift` lists this as a [looser config](#a-looser-config).
 
 The baseline size counts all entries, warnings too. So it can change when `adds` and `fixes` do not.
 A base without a baseline file counts as empty. Without `--baseline`, the `baseline` key of the
@@ -207,10 +211,68 @@ base ref and in the working tree.
 have. The text report then ends with a line (red when colors are on) that says so, the markdown
 report with two more paragraphs, and with `--format json` the line goes to stderr.
 
+### A looser config
+
+`drift` also compares the config on the base ref with the config now, so a change cannot hide its
+own errors. When the config is looser, the text and markdown reports say so:
+
+```text
+adds 0, fixes 0 against main
+Baseline: 1 → 1 (±0)
+
+Config is looser, and hides 5 errors:
+  allow      shop → admin
+  allow      shared → shop
+  rules      layer-cycle: error → off
+
+Hidden:
+  layers/shop/server/api/order-count.get.ts  layer-boundary getOrderStore → admin
+  …
+```
+
+The config is compared after the preset is applied, so a preset that you write out as the same
+lists is not a change. The order of a list does not matter. Names and globs are compared as text,
+so a new entry is listed also when a wildcard already covers it. These changes are looser:
+
+| Key           | Looser when                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `allow`       | A layer may use more of another layer (not allowed → `only` → allowed), or it lost its list |
+| `expose`      | A list has a new entry, or the list is gone                                                 |
+| `overrides`   | A new entry                                                                                 |
+| `overridable` | A new entry, also in a new list, or the list is gone                                        |
+| `rules`       | A rule goes from `error` to `warn` or `off`, or from `warn` to `off`                        |
+| `globals`     | A new entry                                                                                 |
+| `ignore`      | A new entry                                                                                 |
+| `typeImports` | From `check` to `ignore`                                                                    |
+
+A deleted config file is compared as an empty config. A renamed config file is compared by its
+content. When the base does not have the file of `--config`, `drift` uses the `layerscope.config.*`
+file of the base. A new layer is not looser, but a new `allow` entry that names it is listed. A layer that
+is gone is skipped. A base ref without a config has nothing to compare.
+
+The hidden errors are the errors of the current code with the base config, without the errors with
+the current config and without the entries of the base baseline. With `--format json`, the report
+has `loosened` (a list with `key`, `layer`, `from`, `to`), `hidden` (entries as in `added`) and
+`hides` (the number of hidden errors).
+
+`drift` reads the base config from git and writes no file. It runs that config, as it runs the
+config of the working tree. If the base config imports a file of the project, that file comes from
+the working tree, and `drift` prints a note: the result may not be exact.
+
+`drift` cannot compare the config when the options are in the `layerscope` key of `nuxt.config`
+(git has no evaluated value for the base), or when the base config does not load. It prints a note.
+
+`--fail-on-loosening` exits with 1 when the config is looser, also when this hides no error yet.
+It exits with `2` when `drift` cannot compare the config. For options in `nuxt.config`, move them to
+[`layerscope.config.ts`](./config) first, and turn the flag on after that change is in the base: the
+change itself cannot be compared.
+
 Also takes `--baseline`, `--config`, `--prepare` and `--source`. Exits `0`, or `1` with
-`--fail-on-growth` when the code has growth. Exits `2` for a root that is not in a git work tree, an
+`--fail-on-growth` when the code has growth or with `--fail-on-loosening` when the config is looser.
+Exits `2` for a root that is not in a git work tree, an
 unknown ref, git failing to list the renamed files, an invalid baseline, a baseline outside the git
-repository, or a baseline that is a symbolic link on the base ref.
+repository, a baseline that is a symbolic link on the base ref, or `--fail-on-loosening` when the
+config cannot be compared.
 
 ## `layerscope fix`
 
@@ -287,6 +349,313 @@ Use `--dry-run` or `--apply`, not both and not none. `--dry-run` moves nothing. 
 the baseline accepts are skipped, as in `check`. Options: `--baseline`, `--config`, `--prepare`,
 `--source`, `--verbose` and, with `--apply`, `--allow-dirty`.
 
+## `layerscope layers`
+
+```bash
+layerscope layers [root] [options]
+```
+
+Lists the layers in the order that Nuxt gives, highest priority first: when two layers define the
+same name, the first one wins. In the [example project](https://github.com/hamedniroomand/nuxt-layerscope/tree/main/examples/shop):
+
+```text
+Highest priority first: when two layers define the same name, the first one wins.
+
+  #  layer   root           from     files  may use       exposes  replaces
+  1  root    .              project      3  every layer   all      0
+  2  shop    layers/shop    layers/      5  shared        all      0
+  3  shared  layers/shared  layers/      3  nothing       all      0
+  4  auth    layers/auth    layers/      4  shared        all      0
+  5  admin   layers/admin   layers/      4  shared, auth  all      0
+
+Preset: layered (base: shared)
+```
+
+| Column     | Meaning                                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `#`        | The priority. `1` is the highest                                                                                             |
+| `root`     | The layer root, relative to the project root                                                                                 |
+| `from`     | `project`, `layers/` (in the `layers/` dir), `extends` (a local or workspace dir), `package` (in `node_modules`) or `remote` |
+| `files`    | The files of the layer that `check` reads. `0` for a layer in `node_modules`                                                 |
+| `may use`  | The [`allow`](./config#allow) list after the preset. `every layer` without a list, `nothing` for an empty one                |
+| `exposes`  | The [`expose`](./config#expose) list: `all` without one                                                                      |
+| `replaces` | The number of files of other layers that this layer overrides, as the `shadowed-*` rules see them. `-` without the registry  |
+
+`replaces` also counts a file when its `shadowed-*` rule is off, or when `overrides` or
+`overridable` accepts it. A remote layer is a git or other
+remote `extends` source that `c12` cloned.
+
+For server utils that Nitro auto-imports, the order in this list does not always say which file
+wins: it depends on the Nuxt version. See
+[`shadowed-auto-import`](./rules#shadowed-auto-import).
+
+| Option              | Default               | Description                        |
+| ------------------- | --------------------- | ---------------------------------- |
+| `--format <format>` | `text`                | `text` or `json`                   |
+| `--config <file>`   | `layerscope.config.*` | Config file, relative to the root  |
+| `--prepare`         |                       | Run `nuxi prepare` first           |
+| `--source <source>` | `auto`                | [Symbol source](#source)           |
+| `--verbose`         |                       | Print where symbols were read from |
+
+The command only reports: it exits `0`, or `2` for a config or input problem.
+
+`--format json` gives the same data as the `layers` tool of the
+[MCP server](../guide/coding-tools#mcp-server):
+
+```json
+{
+  "layers": [
+    {
+      "priority": 2,
+      "name": "shop",
+      "root": "layers/shop",
+      "from": "layers/",
+      "files": 5,
+      "refsIn": 2,
+      "refsOut": 5,
+      "allow": [{ "layer": "shared" }],
+      "expose": null,
+      "replaces": 0
+    }
+  ],
+  "preset": { "name": "layered", "base": ["shared"] },
+  "rules": { "layer-boundary": "error" }
+}
+```
+
+`refsIn` and `refsOut` count the references that other layers make into the layer, and that the
+layer makes into other layers. `allow`, `expose`, `preset` and `replaces` can be `null`. `rules`
+has the severity of every rule; the example shows one.
+
+## `layerscope symbols`
+
+```bash
+layerscope symbols [root] [options]
+```
+
+Lists the components and auto-imports that your layers have, so you can find one before you write
+it again. In the [example project](https://github.com/hamedniroomand/nuxt-layerscope/tree/main/examples/shop):
+
+```bash
+layerscope symbols --search cart --from admin
+```
+
+```text
+  useCart      auto-import  shop  not-allowed  2 uses  layers/shop/app/composables/useCart.ts
+  CartSummary  component    shop  not-allowed  1 use   layers/shop/app/components/CartSummary.vue
+
+2 symbols match. "admin" may use none of them.
+```
+
+- Only symbols that a layer owns are listed: components, auto-imports (app, server and shared),
+  and with the registry also layouts and named middleware. Symbols of Nuxt, Vue and libraries are
+  not listed. With `--source types`, there are no layouts and no middleware.
+- A component with a `.client` and a `.server` file is one symbol with two files. An overridden
+  symbol is listed with the file that Nuxt uses. A name that means another file in the app than in
+  the server has a row for each file.
+- `uses` is the number of places that [`why`](#layerscope-why) lists for the files of the row.
+- A use of an [accepted override](./config#overrides-and-overridable) counts for the replaced
+  file. With `--from`, the row then has the layer and the file that this use counts for, and the
+  file that Nuxt runs is in `winners` (in text: `Nuxt runs ...`). Without `--from`, the row is the
+  file that Nuxt runs, and `uses` counts these uses too.
+- The allowed symbols come first, then the ones with more uses, then by name. Symbols that are not
+  allowed are listed too: they exist, so do not write a copy.
+
+| Option              | Default               | Description                                                                 |
+| ------------------- | --------------------- | --------------------------------------------------------------------------- |
+| `--search <text>`   |                       | Each word must be in the name or in the path, without case. No fuzzy search |
+| `--from <from>`     |                       | A layer or a file that wants to use the symbols: adds a status              |
+| `--kind <kind>`     |                       | `component`, `auto-import`, `layout` or `middleware`                        |
+| `--allowed`         |                       | Leave out what `--from` may not use. Needs `--from`                         |
+| `--limit <n>`       | `50`                  | The most symbols to list, from 1 to 500                                     |
+| `--format <format>` | `text`                | `text` or `json`                                                            |
+| `--config <file>`   | `layerscope.config.*` | Config file, relative to the root                                           |
+| `--prepare`         |                       | Run `nuxi prepare` first                                                    |
+| `--source <source>` | `auto`                | [Symbol source](#source)                                                    |
+| `--verbose`         |                       | Print where symbols were read from                                          |
+
+The `status` has the words and the rules of the `can_use` tool of the
+[MCP server](../guide/coding-tools#mcp-server): `same-layer`, `unrestricted`, `allowed`,
+`not-allowed` or `not-exposed`. A path in `--from` is relative to the current directory, and the
+file does not have to exist yet. For a file, only the symbols of its context are listed: a page
+does not get server utils. For a layer, `can_use` answers about the app symbol when the server has
+another file with the same name.
+
+`symbols` and `can_use` do not list server routes or pages, so they say nothing about a use by URL.
+The [`layer-server-route`](./rules#layer-server-route) and [`layer-page`](./rules#layer-page) rules
+of `check` report those.
+
+The command only reports: it exits `0`, also without a match, or `2` for a config or input problem.
+
+`--format json` gives the same data as the `symbols` tool. File paths are relative to the project
+root. `from` and `mayUse` are `null` without `--from`, and then a symbol has no `status` and no
+`allowed`:
+
+```json
+{
+  "from": { "layer": "admin" },
+  "symbols": [
+    {
+      "name": "useCart",
+      "kind": "auto-import",
+      "layer": "shop",
+      "files": ["layers/shop/app/composables/useCart.ts"],
+      "uses": 2,
+      "status": "not-allowed",
+      "allowed": false
+    }
+  ],
+  "total": 1,
+  "mayUse": 0,
+  "omitted": 0
+}
+```
+
+## `layerscope plan`
+
+```bash
+layerscope plan <layer> [root] [...files] [options]
+```
+
+Shows what happens if the files become the layer `<layer>` in `layers/<layer>`. It writes nothing.
+See [Move a feature into a layer](../guide/move-a-feature).
+
+```bash
+layerscope plan cart app/components/cart app/composables/useCart.ts
+```
+
+- `files` are files, folders or globs, relative to the current directory. They can be in the project
+  or in a layer, so the command can also split a layer. The first argument is the root when it is
+  the folder of a Nuxt project.
+- Each file keeps its path in the same kind of source folder. Nuxt 3 has no `app/` folder in a
+  layer.
+- A file gets no place when Nuxt would not find it in the new layer (an auto-import or a component
+  from a folder that the layer does not scan), when it is not in a source folder, or when
+  layerscope does not read it. The plan lists it under "Move by hand", with the reason. It still
+  counts as a file of the new layer.
+- "Imports to update" also lists the `~` and `@` imports of the moved files: in a layer they mean
+  the folders of that layer.
+- "Take these too" lists the files that only your files use, step by step. They are not part of the
+  plan until you name them.
+- The config block has the smallest `allow` and `expose` that pass after the move, also for the
+  layers that you have. For these layers it shows only the keys that change. It can accept a dependency that `check` reports today, and the plan says so.
+  It covers [`layer-boundary`](./rules#layer-boundary), [`layer-internal`](./rules#layer-internal),
+  and [`layer-server-route`](./rules#layer-server-route) and [`layer-page`](./rules#layer-page) when
+  they are on, not `layer-cycle`. For a use by URL, an entry is the path of the route file or page
+  file in its layer.
+- A use by URL is listed by its URL, such as `POST /api/cart`. It gives no import to update. A use
+  that reaches a file that moves and a file that stays is left out: after the move, the URL reaches
+  two layers and no rule reports it.
+- When a moved file is an [intended override](./config#overrides-and-overridable), move its
+  `overrides` entry to the new layer by hand. The plan lists the file under "Name conflicts".
+- The plan ends with what it cannot see: files with dynamic imports, references that do not resolve,
+  components chosen at runtime, and uses by `runtimeConfig` keys, `useNuxtApp().$x`, CSS and i18n
+  keys. Asset paths in templates and styles, such as `~/assets/logo.png`, are not read either, and
+  nor are URLs in a custom wrapper, `router.push()` or `<a href>`. Without the registry, no use by
+  URL is seen. Test files are not read.
+
+| Option              | Default               | Description                              |
+| ------------------- | --------------------- | ---------------------------------------- |
+| `--format <format>` | `text`                | `text` or [`json`](./output#plan-output) |
+| `--config <file>`   | `layerscope.config.*` | Config file, relative to the root        |
+| `--prepare`         |                       | Run `nuxi prepare` first                 |
+| `--source <source>` | `auto`                | [Symbol source](#source)                 |
+| `--verbose`         |                       | Print where symbols were read from       |
+
+The command exits `0`. It exits `2` for a layer name that exists already or is not a folder name,
+for a path that matches no file, for a file outside the project, and for a config or input problem.
+
+## `layerscope affected`
+
+```bash
+layerscope affected [root] [...files] [options]
+```
+
+Lists the layers that a change touches, one name on each line, so a script can run only their
+tests. A use counts also when it has no `import` line. It writes nothing.
+
+```text
+$ layerscope affected --since origin/main
+root
+shop
+admin
+```
+
+`root` is first, then the other layers in their priority order, as
+[`layers`](#layerscope-layers) lists them. stdout has only the names. Notes go to stderr. When
+nothing changed, stdout is empty.
+
+### The changes
+
+The selection is the one of [`check`](#checking-some-files): `--changed` (the default),
+`--since <ref>`, `--staged`, or files as arguments. Unlike `check`, all files count: CSS, JSON,
+assets, tests and deleted files too. A rename counts for the old and the new path. The first
+argument is the root when it is the folder of a Nuxt project.
+
+A file that you name is taken as changed in every way, because layerscope does not know what
+changed in it. A file that is deleted can be named too, when git knows it.
+
+### Which layers are affected
+
+- A layer that owns a changed file is **changed**. A file of the project that is in no layer counts
+  for `root`.
+- A layer that uses a changed layer is affected, directly or through other layers. The step is by
+  layer, not by file: a test that runs with no need is better than one that is skipped by mistake.
+  It counts every use that layerscope reads: auto-imports, components, layouts, route middleware,
+  imports, type uses, [server routes](./rules#layer-server-route) and [pages](./rules#layer-page)
+  by URL, and `nuxt.config` and local modules. A use of an
+  [accepted override](./config#overrides-and-overridable) counts for both layers.
+- `root` is in the list when anything changed, because the app is built from all layers.
+- A file that is added or deleted can change which file wins for a name. Each layer that uses the
+  name, or has a file with it, is affected. This covers components, auto-imports, layouts, route
+  middleware, pages, server routes and public files. It covers a changed file that adds or removes
+  an export too. For a server route or a page, each layer with a URL that the file can answer is
+  affected.
+- All layers are affected when one of these changes: `nuxt.config.*` or `app.config.*` in any
+  layer, or a file that they import; `package.json`, the lockfile, `pnpm-workspace.yaml`,
+  `.nuxtrc` or `.nuxtignore` of the project, also above the Nuxt root; a local module in
+  `modules/`; a file of a layer folder that is gone.
+- All layers are affected too when a default layout, a global route middleware, `app.vue`,
+  `error.vue` or `app/router.options` changes, and when the names of an added or deleted file
+  cannot be read (an `export * from` a package).
+- A layer that renders a component chosen at runtime (`<component :is>`) can render any component,
+  so it counts as a user of every layer that has one. A layer with a file that layerscope cannot
+  read counts as a user of every layer.
+
+The config and the baseline of layerscope change no part of the app, so they do not count. Files
+outside the project that no layer owns do not count either, for example another app of a monorepo,
+or a workspace package that is not a layer.
+
+### What is not seen
+
+layerscope does not see these uses, so test more than the list when your code depends on them:
+`runtimeConfig` keys, `useNuxtApp().$x`, CSS classes, plugins (also server middleware and server
+plugins), i18n keys, and the [uses by URL that are not checked](./rules#uses-by-url-that-are-not-checked),
+such as a custom wrapper, `router.push()` or `<a href>`. Uses by URL need the
+[Nuxt module](../guide/nuxt-module): without its registry, only a change of a route file or a page
+reaches the layers that call it. Test files are not read, so a test that imports from another layer
+adds no use. The same is true for files that match `ignore` and for layers installed as packages.
+Git does not see a change of a remote layer.
+
+### Options
+
+| Option              | Default               | Description                                                   |
+| ------------------- | --------------------- | ------------------------------------------------------------- |
+| `--changed`         | yes                   | The files that changed since the default branch, and new ones |
+| `--since <ref>`     |                       | The same, since the merge base with a git ref                 |
+| `--staged`          |                       | The files staged for commit                                   |
+| `--format <format>` | `text`                | `text` or [`json`](./output#affected-output)                  |
+| `--config <file>`   | `layerscope.config.*` | Config file, relative to the root                             |
+| `--prepare`         |                       | Run `nuxi prepare` first                                      |
+| `--source <source>` | `auto`                | [Symbol source](#source)                                      |
+| `--verbose`         |                       | Print where symbols were read from                            |
+
+The command exits `0`, also with no change. It exits `2` for an unknown ref, for a file that is not
+there and is not deleted in git, outside a git repository without files, and for a config or input
+problem. In a shallow clone without a merge base, fetch the history
+(`actions/checkout` with `fetch-depth: 0`) or pass `--since <ref>`. See
+[Test only the affected layers](../guide/ci#test-only-the-affected-layers).
+
 ## `layerscope why`
 
 ```bash
@@ -296,7 +665,8 @@ layerscope why <symbol> [root] [options]
 `symbol` is an auto-import (`useCart`), a component (`BaseButton`, `base-button`,
 `LazyBaseButton`), an import specifier (`#layers/web/app/composables/useCart`), or a layout or
 route middleware name (`shop`). See
-[Explore dependencies](../guide/explore#trace-a-symbol-with-why).
+[Explore dependencies](../guide/explore#trace-a-symbol-with-why). A use of a server route or a page
+by URL is not listed.
 
 | Option              | Default               | Description                        |
 | ------------------- | --------------------- | ---------------------------------- |
@@ -411,11 +781,11 @@ Also takes `--config`, `--prepare`, `--source` and `--verbose`. Exits `0`.
 Every command works with flags only and never prompts, so it is safe in scripts, CI and for
 [coding assistants](../guide/coding-tools).
 
-| Code | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | No errors (warnings do not fail), a baseline was written, `why` found the symbol, or `init`/`drift`/`fix`/`graph`/`unused` ran (`drift` without growth)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `1`  | `check`: an error finding is not in the baseline, or `--strict-baseline` and the baseline has fixed entries; `drift --fail-on-growth`: the code has errors that the baseline at the base ref does not have                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `2`  | Config or input problem: invalid config, unknown layer, missing or stale generated files, a component or auto-import dir that layerscope cannot open, a file that the generated types refer to that layerscope cannot reach, `why` found no use, invalid baseline file, a `drift` baseline that is outside the git repository or is a symbolic link on the base ref, a `drift` git error while it lists the renamed files, empty `--baseline` value, a `--config` value that is empty, a number, missing or given more than once, a config file or a folder on its path that layerscope cannot read, a config file or a baseline file that layerscope cannot write, `--strict-baseline` with `--update-baseline` or `--watch`, a refused or stopped `fix --apply` |
+| Code | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | No errors (warnings do not fail), a baseline was written, `why` found the symbol, or `init`/`drift`/`fix`/`layers`/`symbols`/`plan`/`graph`/`unused` ran (`drift` without growth or a failed `--fail-on-loosening`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `1`  | `check`: an error finding is not in the baseline, or `--strict-baseline` and the baseline has fixed entries; `drift --fail-on-growth`: the code has errors that the baseline at the base ref does not have; `drift --fail-on-loosening`: the config is looser than at the base ref                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `2`  | Config or input problem: invalid config, unknown layer, missing or stale generated files, a component or auto-import dir that layerscope cannot open, a file that the generated types refer to that layerscope cannot reach, `why` found no use, invalid baseline file, a `drift` baseline that is outside the git repository or is a symbolic link on the base ref, a `drift` git error while it lists the renamed files, `drift --fail-on-loosening` when the config cannot be compared, `plan` with a layer name that is taken or a path that matches no file, empty `--baseline` value, a `--config` value that is empty, a number, missing or given more than once, a config file or a folder on its path that layerscope cannot read, a config file or a baseline file that layerscope cannot write, `--strict-baseline` with `--update-baseline` or `--watch`, a refused or stopped `fix --apply` |
 
 ## Output streams
 

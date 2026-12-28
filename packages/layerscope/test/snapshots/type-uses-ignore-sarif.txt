@@ -114,6 +114,26 @@ exit 1
               "defaultConfiguration": {
                 "level": "warning"
               }
+            },
+            {
+              "id": "layer-server-route",
+              "shortDescription": {
+                "text": "A file calls a server route of a layer that its own layer does not allow, or of a route that the layer does not expose."
+              },
+              "helpUri": "https://layerscope.kitdev.space/reference/rules#layer-server-route",
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "layer-page",
+              "shortDescription": {
+                "text": "A file links to a page of a layer that its own layer does not allow, or to a page that the layer does not expose."
+              },
+              "helpUri": "https://layerscope.kitdev.space/reference/rules#layer-page",
+              "defaultConfiguration": {
+                "level": "none"
+              }
             }
           ]
         }

@@ -24,14 +24,14 @@ function firstLine(error: unknown): string {
   return text.split('\n')[0].trim();
 }
 
-function unreadable(file: string, ref: string, error: unknown): LayerscopeError {
+export function unreadable(file: string, ref: string, error: unknown): LayerscopeError {
   return new LayerscopeError(
     `Could not read ${file} at ${ref} (${firstLine(error)}). The git object store may be damaged: run git fsck, or use another ref with --base.`,
   );
 }
 
 /** The top of the git work tree of `rootDir`, with its real path. */
-function workTree(rootDir: string): string {
+export function workTree(rootDir: string): string {
   try {
     return realPath(topLevel(rootDir));
   } catch {
@@ -62,7 +62,7 @@ function entryName(dir: string, name: string): string {
   return same.length === 1 ? same[0] : name;
 }
 
-function isOutside(path: string): boolean {
+export function isOutside(path: string): boolean {
   return path === '..' || path.startsWith('../') || isAbsolute(path);
 }
 
@@ -74,7 +74,7 @@ function isOutside(path: string): boolean {
  * `top` is not tried. Limit: if a dir on the path is a link that points to another dir at the ref,
  * drift can read the file at the new target, or find none.
  */
-function gitPaths(
+export function gitPaths(
   rootDir: string,
   top: string,
   name: string,
@@ -97,7 +97,7 @@ function gitPaths(
  * and it fails when the object is missing. The path is read as given, relative to `top`, and not
  * as a pattern.
  */
-function typeAt(top: string, ref: string, name: string, path: string): string | null {
+export function typeAt(top: string, ref: string, name: string, path: string): string | null {
   // For `./`, `ls-tree` lists the children of the root and not the root itself.
   if (path === './') {
     return 'tree';

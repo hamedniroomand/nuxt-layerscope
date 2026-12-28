@@ -1,5 +1,6 @@
 import type { Baseline } from '#src/baseline/index.ts';
 import { allowedLayers } from '#src/config/allow.ts';
+import { URL_RULES } from '#src/config/rules.ts';
 import { nuxtScansSrcTypes } from '#src/nuxt/kit.ts';
 import type { OwnerLookup } from '#src/nuxt/owner.ts';
 import { createOwnerLookup } from '#src/nuxt/owner.ts';
@@ -51,6 +52,8 @@ export interface Context {
   boundaryBy: Map<string, Finding[]>;
   /** Internal findings by `to\0symbol`. */
   internalBy: Map<string, Finding[]>;
+  /** Findings of the URL rules: by layer pair, and by `expose\0to\0file` when not exposed. */
+  urlBy: Map<string, Finding[]>;
   /** Layers whose `allow` the preset gave, because the config gave them none. */
   presetLayers: Set<string>;
 }
@@ -69,6 +72,15 @@ function group<T>(items: T[], keyOf: (item: T) => string | null): Map<string, T[
     }
   }
   return groups;
+}
+
+/** A use of an accepted override is also a use of the winner: Nuxt runs that file. */
+function usesByFile(edges: Edge[]): Map<string, Edge[]> {
+  const uses = group(edges, edge => edge.to);
+  for (const [file, moved] of group(edges, edge => edge.winner ?? null)) {
+    uses.set(file, [...(uses.get(file) ?? []), ...moved]);
+  }
+  return uses;
 }
 
 function count<T>(items: T[], keyOf: (item: T) => string | null): Map<string, number> {
@@ -101,6 +113,10 @@ function edgeKey(edge: { file: string; line: number; column: number; symbol: str
   return `${edge.file}\0${edge.line}\0${edge.column}\0${edge.symbol}`;
 }
 
+export function isUrlFinding({ rule }: Finding): boolean {
+  return URL_RULES.some(entry => entry.rule === rule);
+}
+
 /** The edge that a finding was made from. */
 export function edgeOfFinding(context: Context, finding: Finding): Edge | undefined {
   return context.edgeAt.get(edgeKey(finding));
@@ -108,6 +124,16 @@ export function edgeOfFinding(context: Context, finding: Finding): Edge | undefi
 
 export function pairKey(from: string, to: string): string {
   return `${from}\0${to}`;
+}
+
+/** The group of a finding of the URL rules in `urlBy`. */
+function urlKey(finding: Finding): string | null {
+  if (!isUrlFinding(finding)) {
+    return null;
+  }
+  return finding.exposed === undefined
+    ? pairKey(finding.fromLayer, finding.toLayer ?? '')
+    : `expose\0${finding.toLayer}\0${finding.target}`;
 }
 
 export function createContext(
@@ -132,7 +158,7 @@ export function createContext(
     edges,
     presetLayers: new Set(presetLayers),
     seen,
-    usesOf: group(edges, edge => edge.to),
+    usesOf: usesByFile(edges),
     edgesFrom: group(edges, edge => edge.file),
     edgeAt: new Map(edges.map(edge => [edgeKey(edge), edge])),
     claimed: new Map(),
@@ -152,6 +178,7 @@ export function createContext(
         ? pairKey(finding.fromLayer, finding.toLayer)
         : null,
     ),
+    urlBy: group(findings, urlKey),
     internalBy: group(findings, finding =>
       finding.rule === 'layer-internal' && finding.toLayer !== null
         ? pairKey(finding.toLayer, finding.symbol)

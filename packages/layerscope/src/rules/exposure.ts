@@ -22,7 +22,7 @@ export function componentName(name: string): string {
 }
 
 /** The name an edge is known by: `#imports:useCart` is `useCart`. */
-export function edgeName(edge: Edge): string {
+export function edgeName(edge: Pick<Edge, 'symbol'>): string {
   const match = /^#(?:imports|components):(.+)$/u.exec(edge.symbol);
   return match === null ? edge.symbol : match[1];
 }
@@ -43,7 +43,7 @@ function baseName(file: string): string {
  * the names it imports; a default or namespace import, or one with no known name, has the base
  * name of the file, as Nuxt names a composable.
  */
-function namesOf(edge: Edge): string[] {
+export function namesOf(edge: Edge): string[] {
   const isComponent = edge.kind === 'component' || edge.symbol.startsWith('#components:');
   if (isComponent) {
     return [componentName(edgeName(edge))];

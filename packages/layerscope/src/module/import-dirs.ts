@@ -8,7 +8,7 @@ import type { RegistryImportDir } from '#src/registry/schema.ts';
 import { realPath } from '#src/utils/fs.ts';
 import { compareStrings } from '#src/utils/strings.ts';
 
-import type { Nitro, Unimport } from './nuxt.ts';
+import type { Nitro, Unimport, UnimportImport } from './nuxt.ts';
 
 /** A dir of an auto-import scan: a path or a glob, or an object that also sets `types`. */
 export type ScanDir = string | { glob: string; types?: boolean };
@@ -24,6 +24,8 @@ export interface UnimportScan {
   normalizeScanDirs: (dirs: ScanDir[], options?: ScanOptions) => { glob: string }[];
   /** Makes an instance. The collector uses one to dedupe Nitro's imports in the real way. */
   createUnimport?: (options: Record<string, unknown>) => Unimport;
+  /** The exports of one file, as a scan reads them. */
+  scanExports?: (file: string, includeTypes: boolean) => Promise<UnimportImport[]>;
 }
 
 export interface ImportScan {
@@ -161,7 +163,10 @@ export class ImportDirRecorder {
     return dirs;
   }
 
-  /** The dirs of the Nitro scan, or `null` when they cannot be read. */
+  /**
+   * The dirs of the Nitro scan, or `null` when they cannot be read. Without the unimport of Nitro
+   * (Nuxt 5), Nuxt scans these dirs, and it skips the files that it ignores.
+   */
   public async recordNitro(
     rootDir: string,
     nitro: Nitro | null,
@@ -171,7 +176,8 @@ export class ImportDirRecorder {
       imports === undefined || imports === false
         ? []
         : [{ dirs: imports.dirs ?? [], options: imports.dirsScanOptions }];
-    const dirs = await this.record(rootDir, scans, 'nitro');
+    const scanner = nitro?.unimport === undefined ? 'nuxt' : 'nitro';
+    const dirs = await this.record(rootDir, scans, scanner);
     this.nitroFiles = new Set(dirs?.flatMap(dir => dir.files.map(file => realPath(file))));
     return dirs;
   }

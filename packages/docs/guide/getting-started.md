@@ -9,6 +9,10 @@ takes about five minutes.
 
 You need Node.js 22.18 or later and Nuxt 3.12 or later, or Nuxt 4.
 
+Nuxt 5 support is experimental: it was tested with `5.0.0-alpha.1`, and a later alpha can change
+what layerscope reads. The peer range of `nuxt` does not have Nuxt 5 yet, so your package manager
+can warn about it.
+
 To see layerscope work before you set it up, try the [example project](https://github.com/hamedniroomand/nuxt-layerscope/tree/main/examples/shop). It has four layers, a baseline and one violation for each rule. [Open it in StackBlitz](https://stackblitz.com/github/hamedniroomand/nuxt-layerscope/tree/main/examples/shop).
 
 <Steps>
@@ -49,7 +53,7 @@ export default defineNuxtConfig({
 ```
 
 The module gives layerscope its data straight from Nuxt. layerscope also works without it, and
-gives the same boundary findings in most projects. But some features need the module: the [`shadowed-component`](../reference/rules#shadowed-component), [`shadowed-layout`](../reference/rules#shadowed-layout), [`shadowed-middleware`](../reference/rules#shadowed-middleware), [`shadowed-page`](../reference/rules#shadowed-page), [`shadowed-server-route`](../reference/rules#shadowed-server-route) and [`shadowed-auto-import`](../reference/rules#shadowed-auto-import) rules, which report a component, a layout, a route middleware, a page, a server route or an auto-import that another layer overrides; the check of the layouts and route middleware that code names in `definePageMeta()` or `setPageLayout()`; the stale check of custom component folders and of auto-import folders; the DevTools tab; and the ESLint plugin. See [Why use it](./nuxt-module#why-use-it).
+gives the same boundary findings in most projects. But some features need the module: the [`shadowed-component`](../reference/rules#shadowed-component), [`shadowed-layout`](../reference/rules#shadowed-layout), [`shadowed-middleware`](../reference/rules#shadowed-middleware), [`shadowed-page`](../reference/rules#shadowed-page), [`shadowed-server-route`](../reference/rules#shadowed-server-route) and [`shadowed-auto-import`](../reference/rules#shadowed-auto-import) rules, which report a component, a layout, a route middleware, a page, a server route or an auto-import that another layer overrides; the check of the layouts and route middleware that code names in `definePageMeta()` or `setPageLayout()`; the [`layer-server-route`](../reference/rules#layer-server-route) and [`layer-page`](../reference/rules#layer-page) rules, which check the server routes and pages that code uses by URL; the stale check of custom component folders and of auto-import folders; the DevTools tab; and the ESLint plugin. See [Why use it](./nuxt-module#why-use-it).
 
 ### Generate a starting config
 

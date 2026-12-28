@@ -5,8 +5,10 @@ import {
   DRIFT_FORMATS,
   formatDrift,
   formatGrowthMarkdown,
+  formatLooseningMarkdown,
   growthSentence,
   isDriftFormat,
+  looseningSentence,
 } from '#src/report/drift.ts';
 import type { DriftFormat } from '#src/report/drift.ts';
 import { projectRoot } from '#src/utils/fs.ts';
@@ -19,6 +21,7 @@ export interface DriftFlags extends CommonFlags {
   base: string;
   baseline?: string;
   failOnGrowth?: boolean;
+  failOnLoosening?: boolean;
 }
 
 /**
@@ -34,6 +37,18 @@ function reportGrowth(count: number, base: string, format: DriftFormat): void {
     process.stdout.write(formatGrowthMarkdown(count, base));
   } else {
     process.stderr.write(`layerscope: ${growthSentence(count, base, false).slice(2)}\n`);
+  }
+}
+
+/** As `reportGrowth`, for a looser config. */
+function reportLoosening(base: string, format: DriftFormat): void {
+  if (format === 'text') {
+    const paint = paintFor(process.stdout);
+    process.stdout.write(`${paint(['red', 'bold'], looseningSentence(base, false))}\n`);
+  } else if (format === 'markdown') {
+    process.stdout.write(formatLooseningMarkdown(base));
+  } else {
+    process.stderr.write(`layerscope: ${looseningSentence(base, false).slice(2)}\n`);
   }
 }
 
@@ -59,11 +74,19 @@ export async function drift(root: string | undefined, flags: DriftFlags): Promis
     process.stderr.write(`${paint(['yellow', 'bold'], 'layerscope: note:')} ${note}\n`);
   }
   const added = baselineSize(result.added);
-  if (flags.failOnGrowth !== true || added === 0) {
-    return EXIT_CLEAN;
+  const grew = flags.failOnGrowth === true && added > 0;
+  if (grew) {
+    reportGrowth(added, result.base, format);
   }
-  reportGrowth(added, result.base, format);
-  return EXIT_VIOLATIONS;
+  // A check that cannot run must not pass.
+  if (flags.failOnLoosening === true && result.unchecked !== undefined) {
+    throw new LayerscopeError(`--fail-on-loosening cannot compare the config. ${result.unchecked}`);
+  }
+  const looser = flags.failOnLoosening === true && result.loosened.length > 0;
+  if (looser) {
+    reportLoosening(result.base, format);
+  }
+  return grew || looser ? EXIT_VIOLATIONS : EXIT_CLEAN;
 }
 
 export function registerDrift(cli: Cli): void {
@@ -81,6 +104,7 @@ export function registerDrift(cli: Cli): void {
       .option(
         '--fail-on-growth',
         'Exit with 1 when the code has errors that the baseline at the base ref does not have',
-      ),
+      )
+      .option('--fail-on-loosening', 'Exit with 1 when the config is looser than at the base ref'),
   ).action(drift);
 }

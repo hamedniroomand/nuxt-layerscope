@@ -76,9 +76,11 @@ describe('layerscope mcp with the SDK client', () => {
       'check',
       'why',
       'layers',
+      'symbols',
       'can_use',
       'suggest',
       'graph',
+      'affected',
     ]);
     expect(LATEST_PROTOCOL_VERSION).toBe('2025-11-25');
   });
@@ -88,6 +90,7 @@ describe('layerscope mcp with the SDK client', () => {
       ['check', { layers: ['admin'], limit: 5 }],
       ['why', { symbol: 'useCart' }],
       ['layers', {}],
+      ['symbols', { search: 'cart', from: 'admin' }],
       ['can_use', { from: 'admin', to: 'useCart' }],
       ['suggest', { file: 'layers/admin/app/components/AdminPanel.vue' }],
       ['graph', {}],

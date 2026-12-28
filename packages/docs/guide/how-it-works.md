@@ -44,14 +44,16 @@ The symbol table maps every name Nuxt auto-imports to where it comes from, per c
 
 It comes from one of two sources:
 
-| Source     | Read from                                                                                                                                                      |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `registry` | `.nuxt/layerscope/registry.json`, written by the Nuxt module from Nuxt's hooks                                                                                 |
-| `types`    | `.nuxt/components.d.ts` (or `.nuxt/types/components.d.ts`), `.nuxt/types/imports.d.ts`, `.nuxt/types/nitro-imports.d.ts` and `.nuxt/types/shared-imports.d.ts` |
+| Source     | Read from                                                                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `registry` | `.nuxt/layerscope/registry.json`, written by the Nuxt module from Nuxt's hooks                                                                                                                   |
+| `types`    | `.nuxt/components.d.ts` (or `.nuxt/types/components.d.ts`), `.nuxt/types/imports.d.ts`, `.nuxt/types/nitro-imports.d.ts` (`server-globals.d.ts` on Nuxt 5) and `.nuxt/types/shared-imports.d.ts` |
 
 By default the registry is used when it exists. Both produce the same boundary findings, except
 for island components and the layouts and route middleware that code names: only the registry
-gives their files. The registry also knows overridden components. On Nuxt 3, which writes no
+gives their files. The registry also knows overridden components. Nuxt 5 writes only the
+`.client` file of a `.client` and `.server` pair in its `.d.ts` files, so there only the registry
+checks a use against the `.server` file. On Nuxt 3, which writes no
 `shared-imports.d.ts`, the `types` source gives shared code the imports that app and server have
 in common, which is the rule Nuxt 4 uses.
 
@@ -137,5 +139,8 @@ The rules look at the edges and the registry:
   [`shadowed-server-route`](../reference/rules#shadowed-server-route) and
   [`shadowed-auto-import`](../reference/rules#shadowed-auto-import) report overridden layouts,
   route middleware, pages, server routes and auto-imports.
+- [`layer-server-route`](../reference/rules#layer-server-route) and
+  [`layer-page`](../reference/rules#layer-page) report a server route or a page of another layer
+  that code uses by URL.
 
 Findings are sorted by file, line, column, rule and symbol, so reports are deterministic.

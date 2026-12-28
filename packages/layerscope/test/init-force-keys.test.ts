@@ -180,6 +180,18 @@ describe('init --force and the expose, path and source keys of the layers', () =
   );
 });
 
+describe('init --force and the overrides and overridable keys', () => {
+  it('keeps them for each layer', async () => {
+    const old =
+      "export default { layers: { admin: { overrides: ['AppHeader'], overridable: [] } } };\n";
+    const root = project({ files: [...HIDDEN, ['layerscope.config.mjs', old]] });
+    const { code } = await init(root, '--force');
+    expect(code).toBe(EXIT_CLEAN);
+    const { layers } = await loadConfig(root, 'layerscope.config.mjs');
+    expect(layers?.admin).toMatchObject({ overrides: ['AppHeader'], overridable: [] });
+  });
+});
+
 describe('renderValue', () => {
   it('writes strings, numbers, booleans, null, arrays and objects as source code', () => {
     const value = { 'a-b': ["it's", 'x\ny'], n: 1.5, t: false, z: null, e: {}, l: [] };

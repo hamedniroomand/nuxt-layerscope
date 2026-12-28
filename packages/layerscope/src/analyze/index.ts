@@ -1,6 +1,6 @@
 import { applyBaselineFile, assertBaselineName, baselineFileOf } from '#src/baseline/index.ts';
 import { compareByPosition } from '#src/rules/compare.ts';
-import { runRules } from '#src/rules/index.ts';
+import { replacedFileCounts, runRules } from '#src/rules/index.ts';
 import { scannedDirs, withRootNotes, withSuggestions } from '#src/suggest/index.ts';
 import type { AnalyzeResult, LayerscopeConfig, SourceOption } from '#src/types.ts';
 
@@ -84,6 +84,16 @@ function fromEnvironment(
   };
 }
 
+/** The uses by name and the uses by URL of the checked files, each in report order. */
+function sortedUses(
+  checked: Awaited<ReturnType<typeof analyzeProject>>['checked'],
+): Pick<AnalyzeResult, 'edges' | 'urlEdges'> {
+  return {
+    edges: checked.flatMap(analysis => analysis.edges).toSorted(compareByPosition),
+    urlEdges: checked.flatMap(analysis => analysis.urlEdges).toSorted(compareByPosition),
+  };
+}
+
 export async function analyze(options: AnalyzeOptions = {}): Promise<AnalyzeResult> {
   if (options.baseline !== undefined && typeof options.baseline !== 'boolean') {
     assertBaselineName(options.baseline);
@@ -96,9 +106,9 @@ export async function analyze(options: AnalyzeOptions = {}): Promise<AnalyzeResu
   const plan = planScan(options.only, collected, config, rootDir);
   const { files, scope } = plan;
   const { checked, extra } = await analyzeProject(files, { ...environment, collected }, options);
-  const edges = checked.flatMap(analysis => analysis.edges).toSorted(compareByPosition);
+  const uses = sortedUses(checked);
   const ran = await runRules({
-    edges,
+    ...uses,
     unresolved: checked.flatMap(analysis => analysis.unresolved),
     registry,
     ownerOf: env.ownerOf,
@@ -108,6 +118,7 @@ export async function analyze(options: AnalyzeOptions = {}): Promise<AnalyzeResu
     // The suggestions come after the baseline, so they count the findings that `check` shows.
     suggest: false,
     presetLayers,
+    full: plan.scope === undefined,
   });
   const { findings, notes } = applyScope(plan, ran, collected.size);
   const result: AnalyzeResult = {
@@ -116,10 +127,12 @@ export async function analyze(options: AnalyzeOptions = {}): Promise<AnalyzeResu
     ...fromEnvironment(environment),
     layers,
     files: [...files.keys()],
-    edges,
+    ...uses,
     findings,
     notes: [...environment.notes, ...notes],
     symbols: env.table,
+    redirect: env.overrides.redirect,
+    ...(registry === null ? {} : { replacedFiles: replacedFileCounts(registry, env.ownerOf) }),
     presetLayers,
     declaredConfig,
     extraEdges: extra.flatMap(analysis => analysis.edges),

@@ -25,6 +25,7 @@ module is better in three ways:
 | Source                                                      | Nuxt's own hooks                                                             | generated `.d.ts` files, whose format is not a public API |
 | Overridden components                                       | every scanned component, including the ones a higher-priority layer replaces | only the winner                                           |
 | [`shadowed-*` rules](../reference/rules#shadowed-component) | reported                                                                     | not available (layerscope says so)                        |
+| Server routes and pages that code uses by URL               | checked                                                                      | not checked                                               |
 | Layouts and route middleware that code names                | checked                                                                      | not checked                                               |
 | Stale check                                                 | every component and auto-import dir Nuxt scanned, custom dirs included       | only the default `components/` dirs                       |
 | Shared context on Nuxt 3                                    | as Nuxt resolves it                                                          | derived from app and server imports                       |
@@ -48,6 +49,7 @@ It adds no code to your app and does nothing at runtime.
 | `components:extend`                                | the components Nuxt registered                                                           |
 | `imports:context`                                  | the app's auto-imports, with their source                                                |
 | Nitro's unimport context (`nitro:init`)            | the server's auto-imports                                                                |
+| Nuxt's server builder (Nuxt 5, experimental)       | the server's auto-imports, else from `.nuxt/types/server-imports.d.ts`                   |
 | `imports:dirs` and the dirs of Nitro's scan        | the auto-import dirs of the app and of the server, with the files that their scans match |
 
 See the [registry file reference](../reference/registry) for the format.

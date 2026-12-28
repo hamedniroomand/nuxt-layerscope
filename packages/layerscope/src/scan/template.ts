@@ -9,8 +9,8 @@ import type { ElementProps } from './element-props.ts';
 import type { Bindings, RenderContext } from './render-visitors.ts';
 import { visitRenderCall, visitRenderMember } from './render-visitors.ts';
 import { recordImportCall } from './script-visitors.ts';
-import type { TemplateIndex, VueAstNode } from './template-index.ts';
-import { indexTemplate } from './template-index.ts';
+import { indexTemplate, readElements } from './template-elements.ts';
+import type { TemplateIndex, VueAstNode } from './template-elements.ts';
 import { importOffset, mapPairs } from './template-map.ts';
 import type { FileScan, Unread } from './types.ts';
 
@@ -119,21 +119,6 @@ function readRender(
 }
 
 /**
- * `<NuxtIsland name="X">` renders the island component `X` on the server by that exact name, so
- * the render code holds no reference to it.
- */
-function readIslands(index: TemplateIndex, scan: FileScan): void {
-  for (const element of index.elements) {
-    if (element.islandName !== null) {
-      scan.islands.push({ name: element.islandName, offset: element.offset });
-    }
-    if (element.dynamicIslandName) {
-      scan.quietDynamicComponents.push(element.offset);
-    }
-  }
-}
-
-/**
  * Compiles the template like Vue does and reads what the render function resolves at runtime:
  * `_resolveComponent("X")` for components and `_ctx.x` for identifiers without a setup binding.
  * The compiler already handles v-for and slot scopes, so no template scope analysis is needed.
@@ -183,5 +168,5 @@ export function scanTemplate(
   };
   const offsets = importOffsets(compiled, template, source, index);
   readRender(compiled.code, renderLang, ctx, templateStart, offsets);
-  readIslands(index, scan);
+  readElements(index, bindings, scan, renderLang);
 }

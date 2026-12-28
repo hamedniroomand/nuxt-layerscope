@@ -31,6 +31,8 @@ export interface FileScan {
   layouts: Named[];
   /** The route middleware names in `middleware` of `definePageMeta()` that are fixed strings. */
   middleware: Named[];
+  /** The server routes and the pages that the file uses by URL. */
+  urlUses: UrlUse[];
   /** Offsets of `<component :is>` bound to a runtime value. */
   dynamicComponents: number[];
   /**
@@ -44,6 +46,20 @@ export interface FileScan {
   unread: Unread[];
   /** Set when the file could not be parsed; nothing else in it was analyzed. */
   error: { message: string; offset: number } | null;
+}
+
+/** The segments of a URL path; `null` stands for a `${}` segment. */
+export type UrlSegments = (string | null)[];
+
+export interface UrlUse {
+  /** `route`: a server route. `page`: a page of the app. */
+  kind: 'route' | 'page';
+  /** The function or the element of Nuxt that takes the URL, such as `useFetch` or `NuxtLink`. */
+  callee: string;
+  segments: UrlSegments;
+  /** The method of a server route; `null` when it is not fixed, and for a page. */
+  method: string | null;
+  offset: number;
 }
 
 export interface Unread {
@@ -97,6 +113,7 @@ export function emptyScan(): FileScan {
     islands: [],
     layouts: [],
     middleware: [],
+    urlUses: [],
     dynamicComponents: [],
     quietDynamicComponents: [],
     imports: [],

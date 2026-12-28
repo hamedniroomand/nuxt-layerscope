@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { join, relative } from 'pathe';
 import { describe, expect, it } from 'vite-plus/test';
 
@@ -7,6 +9,19 @@ import { readRegistry } from '#src/registry/read.ts';
 import type { AnalyzeResult, Finding } from '#src/types.ts';
 import { compareStrings } from '#src/utils/strings.ts';
 import { MATRIX_ROOT, NUXT3_ROOT, NUXT4_ROOT } from '#test/fixtures.ts';
+
+/**
+ * The major version of the Nuxt that the fixture has installed. CI also runs `matrix` on Nuxt 5,
+ * which gives other findings: it does not auto-import `defineEventHandler` or
+ * `defineNitroPlugin`.
+ */
+function nuxtMajor(root: string): number {
+  const manifest = readFileSync(join(root, 'node_modules/nuxt/package.json'), 'utf8');
+  const [major] = (JSON.parse(manifest) as { version: string }).version.split('.');
+  return Number(major);
+}
+
+const MATRIX_ON_NUXT5 = nuxtMajor(MATRIX_ROOT) >= 5;
 
 /** Paths as `layer:path`, so the snapshot does not depend on where pnpm puts packages. */
 function layerPath(file: string, layerName: string | null, result: AnalyzeResult): string {
@@ -42,29 +57,43 @@ describe.each([
 ])('expected findings of the %s fixture', (name, root) => {
   it('match the snapshot', async () => {
     const result = await analyze({ rootDir: root, source: 'registry' });
-    await expect(snapshot(result)).toMatchFileSnapshot(`snapshots/findings/${name}.txt`);
+    const major = nuxtMajor(root);
+    const file = major >= 5 ? `${name}.nuxt${major}` : name;
+    await expect(snapshot(result)).toMatchFileSnapshot(`snapshots/findings/${file}.txt`);
   });
 
-  it('are the same from the .d.ts fallback, except for the shadowed-* rules, island components and layout and middleware names', async () => {
-    const [registry, types] = await Promise.all([
-      analyze({ rootDir: root, source: 'registry' }),
-      analyze({ rootDir: root, source: 'types' }),
-    ]);
-    // The .d.ts files do not list island components, so only the registry finds a use in
-    // `<NuxtIsland name>`. They do not give the file of a layout or a middleware either, so only
-    // the registry finds a use by such a name. The suggestions count these uses, so they are not
-    // compared then.
-    const islands = islandNames(root);
-    const registryUse = (f: Finding): boolean =>
-      !REGISTRY_ONLY_RULES.includes(f.rule) &&
-      (islands.has(f.symbol) || /^(?:Layout|Middleware) "/u.test(f.message));
-    const hasRegistryUse = registry.findings.some(f => registryUse(f));
-    const comparable = (f: Finding): Finding =>
-      hasRegistryUse ? { ...f, suggestion: undefined } : f;
-    const expected = registry.findings.filter(
-      f => !REGISTRY_ONLY_RULES.includes(f.rule) && !registryUse(f),
-    );
-    expect(types.findings.map(f => comparable(f))).toEqual(expected.map(f => comparable(f)));
+  // The `.d.ts` files of Nuxt 5 have no `.server` file of a component pair, so the two sources
+  // differ there. The test below compares that run with its own snapshot.
+  it.skipIf(nuxtMajor(root) >= 5)(
+    'are the same from the .d.ts fallback, except for the shadowed-* rules, island components and layout and middleware names',
+    async () => {
+      const [registry, types] = await Promise.all([
+        analyze({ rootDir: root, source: 'registry' }),
+        analyze({ rootDir: root, source: 'types' }),
+      ]);
+      // The .d.ts files do not list island components, so only the registry finds a use in
+      // `<NuxtIsland name>`. They do not give the file of a layout or a middleware either, so only
+      // the registry finds a use by such a name. The suggestions count these uses, so they are not
+      // compared then.
+      const islands = islandNames(root);
+      const registryUse = (f: Finding): boolean =>
+        !REGISTRY_ONLY_RULES.includes(f.rule) &&
+        (islands.has(f.symbol) || /^(?:Layout|Middleware) "/u.test(f.message));
+      const hasRegistryUse = registry.findings.some(f => registryUse(f));
+      const comparable = (f: Finding): Finding =>
+        hasRegistryUse ? { ...f, suggestion: undefined } : f;
+      const expected = registry.findings.filter(
+        f => !REGISTRY_ONLY_RULES.includes(f.rule) && !registryUse(f),
+      );
+      expect(types.findings.map(f => comparable(f))).toEqual(expected.map(f => comparable(f)));
+    },
+  );
+});
+
+describe.runIf(MATRIX_ON_NUXT5)('expected findings of the .d.ts fallback on Nuxt 5', () => {
+  it('match the snapshot', async () => {
+    const result = await analyze({ rootDir: MATRIX_ROOT, source: 'types' });
+    await expect(snapshot(result)).toMatchFileSnapshot('snapshots/findings/matrix.nuxt5.types.txt');
   });
 });
 
@@ -134,8 +163,10 @@ describe('a component name with files in two layers of the matrix fixture', () =
       const { edges, findings } = await analyze({ rootDir: MATRIX_ROOT, source });
       const pair = edges.filter(e => e.symbol === 'Pair');
       const files = pair.map(e => [relative(MATRIX_ROOT, e.to ?? ''), e.toLayer ?? '']);
+      // Nuxt 5 writes no `.server` file of the pair in its `.d.ts` files.
+      const noServerFile = source === 'types' && MATRIX_ON_NUXT5;
       expect(files.toSorted((a, b) => compareStrings(a[0], b[0]))).toEqual([
-        ['layers/base/app/components/Pair.server.vue', 'base'],
+        ...(noServerFile ? [] : [['layers/base/app/components/Pair.server.vue', 'base']]),
         ['layers/theme/app/components/Pair.client.vue', 'theme'],
       ]);
       const found = findings.filter(f => f.symbol === 'Pair');

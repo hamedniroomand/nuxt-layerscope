@@ -237,7 +237,9 @@ export async function analyzeProject(
   options: { only?: string[]; cache?: AnalysisCache; envKey?: string; extraFiles?: boolean },
 ): Promise<{ checked: FileAnalysis[]; extra: FileAnalysis[] }> {
   const { layers, env, config, collected } = project;
-  const checked = await analyzeFiles(files, env, options.cache, options.envKey);
+  // A file analysis holds the target of each use, which the accepted overrides decide.
+  const envKey = `${options.envKey ?? ''}${env.overrides.key}`;
+  const checked = await analyzeFiles(files, env, options.cache, envKey);
   const edges = checked.flatMap(analysis => usesOf(analysis));
   const ignore = config.ignore ?? [];
   const extra =

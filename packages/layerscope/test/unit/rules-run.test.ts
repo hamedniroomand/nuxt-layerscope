@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { SHADOWED_NEEDS_REGISTRY } from '#src/config/rules.ts';
+import { SHADOWED_NEEDS_REGISTRY, urlRulesNeedRegistry } from '#src/config/rules.ts';
 import { compareByPosition } from '#src/rules/compare.ts';
 import { runRules } from '#src/rules/index.ts';
 import { makeEdge, makeFinding } from '#test/factories.ts';
@@ -65,11 +65,15 @@ describe('runRules', () => {
       ownerOf: noOwner,
       config,
     };
-    expect((await runRules(input)).notes).toEqual([SHADOWED_NEEDS_REGISTRY]);
+    const url = urlRulesNeedRegistry(['layer-server-route']);
+    expect((await runRules(input)).notes).toEqual([SHADOWED_NEEDS_REGISTRY, url]);
     const off = { ...config, rules: SHADOWED_OFF };
-    expect((await runRules({ ...input, config: off })).notes).toEqual([]);
+    expect((await runRules({ ...input, config: off })).notes).toEqual([url]);
     // One registry-only rule that is on is enough for the note.
     const one = { ...config, rules: { ...SHADOWED_OFF, 'shadowed-layout': 'warn' as const } };
-    expect((await runRules({ ...input, config: one })).notes).toEqual([SHADOWED_NEEDS_REGISTRY]);
+    expect((await runRules({ ...input, config: one })).notes).toEqual([
+      SHADOWED_NEEDS_REGISTRY,
+      url,
+    ]);
   });
 });

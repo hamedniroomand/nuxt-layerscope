@@ -30,8 +30,8 @@ export async function readOldConfig(rootDir: string, existing: string | null): P
   }
 }
 
-/** The layer keys that --force keeps. path and source name the layer. expose changes the findings. */
-const LAYER_KEYS = ['expose', 'path', 'source'] as const;
+/** The layer keys that --force keeps. path and source name the layer; the others change findings. */
+const LAYER_KEYS = ['expose', 'overrides', 'overridable', 'path', 'source'] as const;
 
 /** The kept keys of each old layer that has one of them. A layer with only `allow` is not kept. */
 export function keptLayers(kept: OldConfig | undefined): Map<string, LayerRule> {

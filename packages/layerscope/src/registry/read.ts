@@ -90,6 +90,28 @@ function isShadowedPages(value: unknown): boolean {
   );
 }
 
+/**
+ * The check of a list that older releases did not write: nothing, or entries with the string
+ * `key`, and a `file` and a `method` that are strings when they are there.
+ */
+function isUrlTargets(value: unknown, key: 'route' | 'path'): boolean {
+  return (
+    value === undefined ||
+    (Array.isArray(value) &&
+      value.every((entry: Record<string, unknown> | null) => {
+        const optional = [entry?.file, entry?.method];
+        return (
+          typeof entry?.[key] === 'string' &&
+          optional.every(field => field === undefined || typeof field === 'string')
+        );
+      }))
+  );
+}
+
+function hasUrlTargets({ serverRoutes, pages }: Record<string, unknown>): boolean {
+  return isUrlTargets(serverRoutes, 'route') && isUrlTargets(pages, 'path');
+}
+
 /** The check of a stored component dir: the type of each field, as for an auto-import dir. */
 function isComponentDir(entry: unknown): boolean {
   if (typeof entry !== 'object' || entry === null) {
@@ -164,6 +186,7 @@ function isComplete(registry: Record<string, unknown>): boolean {
     isShadowedFiles(shadowedImports) &&
     isShadowedFiles(shadowedServerRoutes) &&
     isShadowedFiles(shadowedServerImports) &&
+    hasUrlTargets(registry) &&
     isNuxtIgnore(nuxtIgnore) &&
     (importDirs === null ||
       (Array.isArray(importDirs) && importDirs.every(entry => isImportDir(entry))))

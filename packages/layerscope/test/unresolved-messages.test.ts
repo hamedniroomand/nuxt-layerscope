@@ -109,7 +109,14 @@ describe('the message of a component tag that Nuxt does not have', () => {
   it('names no generated file, with a table from the registry', () => {
     const table = tableFromRegistry(makeRegistry(), '/app/.nuxt');
     const layer = makeLayer('auth', '/app/layers/auth');
-    const env = createAnalysisEnv(table, () => layer, '/app/.nuxt', {}, [layer]);
+    const env = createAnalysisEnv({
+      table,
+      registry: null,
+      ownerOf: () => layer,
+      buildDir: '/app/.nuxt',
+      config: {},
+      layers: [layer],
+    });
     const file = '/app/layers/auth/pages/x.vue';
     const source = '<template><NoSuchThing /></template>\n';
     const analysis = new FileAnalysis(file, source, layer, env).run(scanFile(source, file));

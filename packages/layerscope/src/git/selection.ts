@@ -19,7 +19,7 @@ export function isSourceFile(file: string): boolean {
   return SOURCE.test(file);
 }
 
-function assertRepository(rootDir: string, flag: string): void {
+export function assertRepository(rootDir: string, flag: string): void {
   if (tryGit(rootDir, 'rev-parse', '--is-inside-work-tree') === null) {
     throw new LayerscopeError(`${flag} needs a git repository, and git must be installed.`);
   }
@@ -80,7 +80,7 @@ function sinceBase(rootDir: string, ref: string): string {
 }
 
 /** Whether the repository has a commit. Before the first one, every tracked file is new. */
-function hasCommit(rootDir: string): boolean {
+export function hasCommit(rootDir: string): boolean {
   return tryGit(rootDir, 'rev-parse', '--verify', 'HEAD^{commit}') !== null;
 }
 
@@ -93,16 +93,24 @@ function beforeFirstCommit(rootDir: string): Selection {
   return toSelection([...tracked, ...untracked], gone, 'No changed source files to check.');
 }
 
-/** Files that differ from `ref` in the working tree, and untracked files. */
-export function changedFiles(rootDir: string, ref?: string): Selection {
+/** The commit that `--changed` or `--since` diffs from; `null` before the first commit. */
+export function diffBase(rootDir: string, ref?: string): string | null {
   assertRepository(rootDir, ref === undefined ? '--changed' : '--since');
   if (ref !== undefined && tryGit(rootDir, 'rev-parse', '--verify', `${ref}^{commit}`) === null) {
     throw new LayerscopeError(`Unknown git ref "${ref}". Fetch it, or pass another with --since.`);
   }
   if (!hasCommit(rootDir)) {
+    return null;
+  }
+  return ref === undefined ? defaultRef(rootDir) : sinceBase(rootDir, ref);
+}
+
+/** Files that differ from `ref` in the working tree, and untracked files. */
+export function changedFiles(rootDir: string, ref?: string): Selection {
+  const base = diffBase(rootDir, ref);
+  if (base === null) {
     return beforeFirstCommit(rootDir);
   }
-  const base = ref === undefined ? defaultRef(rootDir) : sinceBase(rootDir, ref);
   const diff = ['diff', '--name-only', '-z', '--relative'];
   const tracked = names(rootDir, ...diff, '--diff-filter=ACMR', base);
   const untracked = names(rootDir, 'ls-files', '--others', '--exclude-standard', '-z');

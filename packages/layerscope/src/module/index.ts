@@ -44,7 +44,13 @@ export const layerscopeModule = defineNuxtModule<ModuleOptions>({
       return `${JSON.stringify(await collector.collect(), null, 2)}\n`;
     });
     // A soft restart of `nuxi dev` makes a new Nuxt, and the old handlers can still run.
-    nuxt.hook('close', () => {
+    nuxt.hook('close', async () => {
+      // Nuxt writes its types after the handler of the module in `prepare:types`. When the module
+      // needs the server types, it reads them here.
+      if (collector.awaitsServerTypes()) {
+        await writer.request();
+        await collector.reportMissingTypes();
+      }
       writer.close();
     });
     // Runs on `nuxi prepare`, `nuxi build` and the first `nuxi dev` build.

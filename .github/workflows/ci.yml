@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+      - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
         with:
           node-version: '24'
           cache: true
@@ -34,7 +34,7 @@ jobs:
           npx --yes publint --pack npm --strict .
           npx --yes @arethetypeswrong/cli --pack . --profile esm-only
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           files: coverage/lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -43,16 +43,19 @@ jobs:
   nuxt-versions:
     name: Fixture matrix (Nuxt ${{ matrix.nuxt }})
     runs-on: ubuntu-latest
+    # Nuxt 5 is experimental: its job does not block a merge.
+    continue-on-error: ${{ matrix.nuxt == '5x' }}
     strategy:
       fail-fast: false
       matrix:
         # Latest 3.x, 4.0 and latest 4.x. Every fixture must match its expected-findings snapshot.
-        nuxt: ['^3', '~4.0.0', '^4']
+        # `5x` is the npm dist-tag of the Nuxt 5 alpha.
+        nuxt: ['^3', '~4.0.0', '^4', '5x']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+      - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
         with:
           node-version: '24'
           cache: true
@@ -62,6 +65,11 @@ jobs:
         env:
           NUXT_RANGE: ${{ matrix.nuxt }}
         run: npm pkg set "dependencies.nuxt=$NUXT_RANGE"
+      # Nuxt 5 has Nitro as an optional peer. Without it, Nuxt makes no server part.
+      - name: Add Nitro 3 to the matrix fixture
+        if: matrix.nuxt == '5x'
+        working-directory: packages/layerscope/test/fixtures/matrix
+        run: npm pkg set "dependencies.nitro=^3.0.0-0"
       - run: vp install --no-frozen-lockfile
       - run: vp test
 
@@ -72,7 +80,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+      - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
         with:
           node-version: '24'
           cache: true

@@ -71,7 +71,8 @@ JSON findings carry `target` (the file the symbol resolves to) and, for `layer-b
 Writes `layerscope.config.ts` with every layer and the smallest `allow` map the project passes with,
 and prints each allowed edge, how many references could not be resolved, and how many parts of files
 it could not read. `--baseline` also accepts the remaining findings, `--dry-run` writes nothing and
-`--force` replaces an existing config. It keeps the old keys, and the `expose`, `path` and `source`
+`--force` replaces an existing config. It keeps the old keys, and the `expose`, `overrides`,
+`overridable`, `path` and `source`
 of each layer, and writes a new `allow` list for each layer. Delete the edges you consider mistakes,
 then run `check`.
 
@@ -95,7 +96,9 @@ link in its path, or when a target path exists. `--allow-dirty` skips the git ch
 Prints how many errors the code adds and fixes against the baseline committed on `--base` (default
 `origin/main`), and the baseline size before and after. Only the rules that the current config sets
 to `error` count. `--format text|markdown|json`. `--fail-on-growth` exits with 1 when the code has
-errors that the baseline at the base ref does not have.
+errors that the baseline at the base ref does not have. `drift` also says when the config is looser
+than on the base ref (a wider `allow`, a weaker rule, a new `ignore` glob) and which errors this
+hides. `--fail-on-loosening` then exits with 1.
 
 ### Baseline
 
@@ -136,8 +139,49 @@ writes the list of the findings (up to 200) and then the drift report to the job
 `baseline` (default: the `baseline` key of the config, else `layerscope-baseline.json`),
 `strict-baseline` (`true` fails the check when the baseline has fixed entries), `fail-on-growth`
 (`true` fails the job when the code has errors that the baseline at the base commit does not have),
+`fail-on-loosening` (`true` fails the job when the config is looser than at the base commit),
 `comment` (`true` posts the drift report on the pull request, one comment for each root) and
 `version` (used through `npx` when the project does not install `nuxt-layerscope`).
+
+### `layerscope symbols [root]`
+
+Find the components and auto-imports of your layers before you write one again. `--search` takes
+words, and `--from <layer or file>` says which ones may be used there.
+
+```bash
+npx layerscope symbols --search cart --from admin
+```
+
+### `layerscope plan <layer> [root] [...files]`
+
+Shows what happens if files, folders or globs become the layer `<layer>`, also in an app without
+layers: what the layer uses, who uses it, the imports to update and the config that passes. It
+writes nothing. `--format text` (default) or `json`. See
+[Move a feature into a layer](https://layerscope.kitdev.space/guide/move-a-feature).
+
+```bash
+npx layerscope plan cart app/components/cart app/composables/useCart.ts
+```
+
+### `layerscope affected [root] [...files]`
+
+Lists the layers that a change touches, one on each line, also the ones that use the changed layer
+only by auto-import. It takes `--changed` (default), `--since <ref>`, `--staged` or files. See the
+[CLI reference](https://layerscope.kitdev.space/reference/cli#layerscope-affected).
+
+```bash
+npx layerscope affected --since origin/main
+```
+
+### `layerscope layers [root]`
+
+Lists the layers, highest priority first: where each one comes from, what it may use, what it
+exposes and how many files of other layers it overrides. `--format text` (default) or `json`. See
+the [CLI reference](https://layerscope.kitdev.space/reference/cli#layerscope-layers).
+
+```bash
+npx layerscope layers
+```
 
 ### `layerscope why <symbol> [root]`
 
@@ -214,7 +258,11 @@ export default [
 ];
 ```
 
-The rules are `layerscope/layer-boundary` and `layerscope/unresolved-reference`. Each takes an
+The rules are `layerscope/layer-boundary`, `layerscope/layer-internal`,
+`layerscope/unresolved-reference`, `layerscope/shadowed-component`, `layerscope/shadowed-layout`,
+`layerscope/shadowed-middleware`, `layerscope/shadowed-page`,
+`layerscope/shadowed-server-route` and `layerscope/shadowed-auto-import`. A `shadowed-*` rule
+reports at the start of the file that another layer overrides. Each rule takes an
 optional `{ root }` (the Nuxt project, relative to the working directory); by default the project
 is the nearest directory above the file with `.nuxt/layerscope/registry.json`. Set `root` for layers
 that live outside the app (for example a layer package in a monorepo).
@@ -238,6 +286,20 @@ what each may depend on and the current findings. File links open in your editor
 also served as JSON at `/__layerscope?format=json`. Turn it off with `layerscope: { devtools: false }`.
 With `layerscope: { devtools: { static: true } }`, `nuxi build` and `nuxi generate` also write a
 read-only copy of the tab to `/__layerscope/`, for any static host.
+
+## Coding assistants
+
+The package ships a skill for assistants that read agent skills, at
+`skills/nuxt-layerscope/SKILL.md`. It says when to run layerscope, how to fix a finding and what
+needs your yes.
+
+```bash
+npx skills sync                                   # from the installed package
+npx skills add hamedniroomand/nuxt-layerscope     # from GitHub, without an install
+```
+
+See [Coding assistants](https://layerscope.kitdev.space/guide/coding-tools) for the MCP server and
+for a check after each edit.
 
 ## Config
 
@@ -275,6 +337,9 @@ module records them on `nuxi prepare`, `dev` and `build`; use one place or the o
 
 ## Rules
 
+- An override that is intended is not a finding: list it in `overrides` of the layer that replaces,
+  or in `overridable` of the layer that owns the file. A use of the name then counts for the
+  replaced layer. Both need the module.
 - `layer-boundary`: a file depends on a layer its own layer does not `allow`. This covers
   auto-imported composables and utils, components (including `Lazy*`), Nitro server utils and
   explicit imports (`#layers/...`, `~/...`, relative paths and the package name of a layer, for
@@ -282,6 +347,10 @@ module records them on `nuxi prepare`, `dev` and `build`; use one place or the o
   route middleware that a file names in `definePageMeta()` or `setPageLayout()`.
 - `layer-cycle` (off by default): layers depend on each other in a loop. The finding names the
   whole chain. Turn it on once a baseline holds the cycles you have today.
+- `layer-server-route` (warning): a file calls a server route of a layer that it may not use, with
+  `$fetch`, `useFetch`, `useLazyFetch` or `event.$fetch`. Needs the module.
+- `layer-page` (off by default): a file links to a page of such a layer, with `navigateTo` or
+  `<NuxtLink>`. Needs the module.
 - `unresolved-reference`: something could not be resolved, so layerscope will not call it safe.
   Examples are an identifier that is neither a local binding, a known global nor an auto-import;
   a component that Nuxt does not have; an import path that does not exist; or
@@ -324,8 +393,8 @@ module records them on `nuxi prepare`, `dev` and `build`; use one place or the o
    auto-import.
 4. With the module, symbols come from `.nuxt/layerscope/registry.json`, recorded from Nuxt's own
    hooks: `components:dirs` and `components:extend` (every scanned component, including
-   overridden ones), `imports:context` (app auto-imports), Nitro's unimport context (server
-   auto-imports) and `getLayerDirectories()` (layers in priority order). The file has a versioned
+   overridden ones), `imports:context` (app auto-imports), Nitro's unimport context or, on Nuxt 5
+   (experimental), Nuxt's server builder (server auto-imports) and `getLayerDirectories()` (layers in priority order). The file has a versioned
    schema; a registry from an incompatible release is ignored with a note.
 5. Without the module, components come from `.nuxt/components.d.ts` (or
    `.nuxt/types/components.d.ts`) and auto-imports from `.nuxt/types/*imports.d.ts`. On Nuxt 3,
@@ -347,7 +416,7 @@ bytes.
 | -------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `nuxt-layerscope`                      | The Nuxt module (default export), `defineConfig` and the types. Light enough for Nuxt startup. |
 | `nuxt-layerscope/api`                  | `analyze`, `formatResult`, `createBaseline` and the report and registry constants.             |
-| `nuxt-layerscope/eslint`               | ESLint and oxlint plugin with `layer-boundary` and `unresolved-reference` rules.               |
+| `nuxt-layerscope/eslint`               | ESLint and oxlint plugin with the layer and `shadowed-*` rules.                                |
 | `nuxt-layerscope/schema/report-1.json` | JSON Schema of the `--format json` report.                                                     |
 | `layerscope` (bin)                     | The CLI.                                                                                       |
 

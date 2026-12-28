@@ -62,11 +62,15 @@ export interface Nitro {
   options: {
     alias?: Record<string, string>;
     /** Nitro gives this object to unimport, so its dirs and scan options are the real ones. */
-    imports?: false | { dirs?: ScanDir[]; dirsScanOptions?: ScanOptions };
+    imports?:
+      | false
+      | { dirs?: ScanDir[]; dirsScanOptions?: ScanOptions; imports?: UnimportImport[] };
     /** The server dirs that Nitro scans, in the order of its scan: the server dir of each layer. */
     scanDirs?: string[];
     apiDir?: string;
     routesDir?: string;
+    /** The `handlers` option of Nitro, which modules also use. */
+    handlers?: NitroHandler[];
     /** The globs that Nitro's scan of the server dirs ignores, relative to each dir. */
     ignore?: string[];
   };
