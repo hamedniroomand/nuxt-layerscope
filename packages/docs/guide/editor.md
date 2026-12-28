@@ -47,8 +47,9 @@ A `shadowed-*` finding is on a whole file: the one that Nuxt does not use, becau
 another layer overrides it. The rule reports it at the start of that file, with the message of
 `layerscope check`. The file that Nuxt uses has no finding.
 
-- The findings come from the registry, not from the text in the editor. After you add, rename or
-  delete a file, they change when the registry is written again.
+- The findings come from the registry, not from the text in the editor. After you add or rename a
+  file, new findings show when the registry is written again. When the file that Nuxt uses is gone,
+  the finding goes away the next time that ESLint checks the other file.
 - As in `check`, `ignore` does not apply to these rules.
 - ESLint ignores `node_modules` by default, so it shows no finding on a file of a layer that is
   installed there. `check` reports it.
