@@ -248,7 +248,11 @@ export default [
 ];
 ```
 
-The rules are `layerscope/layer-boundary` and `layerscope/unresolved-reference`. Each takes an
+The rules are `layerscope/layer-boundary`, `layerscope/layer-internal`,
+`layerscope/unresolved-reference`, `layerscope/shadowed-component`, `layerscope/shadowed-layout`,
+`layerscope/shadowed-middleware`, `layerscope/shadowed-page`,
+`layerscope/shadowed-server-route` and `layerscope/shadowed-auto-import`. A `shadowed-*` rule
+reports at the start of the file that another layer overrides. Each rule takes an
 optional `{ root }` (the Nuxt project, relative to the working directory); by default the project
 is the nearest directory above the file with `.nuxt/layerscope/registry.json`. Set `root` for layers
 that live outside the app (for example a layer package in a monorepo).
@@ -398,7 +402,7 @@ bytes.
 | -------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `nuxt-layerscope`                      | The Nuxt module (default export), `defineConfig` and the types. Light enough for Nuxt startup. |
 | `nuxt-layerscope/api`                  | `analyze`, `formatResult`, `createBaseline` and the report and registry constants.             |
-| `nuxt-layerscope/eslint`               | ESLint and oxlint plugin with `layer-boundary` and `unresolved-reference` rules.               |
+| `nuxt-layerscope/eslint`               | ESLint and oxlint plugin with the layer and `shadowed-*` rules.                                |
 | `nuxt-layerscope/schema/report-1.json` | JSON Schema of the `--format json` report.                                                     |
 | `layerscope` (bin)                     | The CLI.                                                                                       |
 
