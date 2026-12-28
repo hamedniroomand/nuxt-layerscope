@@ -87,8 +87,10 @@ Everything else lives at **[layerscope.kitdev.space](https://layerscope.kitdev.s
 [CI](https://layerscope.kitdev.space/guide/ci) and
 [troubleshooting](https://layerscope.kitdev.space/guide/troubleshooting).
 
-Using a coding assistant? See [Coding assistants](https://layerscope.kitdev.space/guide/coding-tools)
-and [`llms.txt`](https://layerscope.kitdev.space/llms.txt).
+Using a coding assistant? The package ships an agent skill. Install it with `npx skills sync`, or
+with `npx skills add hamedniroomand/nuxt-layerscope` when layerscope is not installed. See
+[Coding assistants](https://layerscope.kitdev.space/guide/coding-tools) and
+[`llms.txt`](https://layerscope.kitdev.space/llms.txt).
 
 ## Contributing
 

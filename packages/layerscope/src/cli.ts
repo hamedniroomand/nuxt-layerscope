@@ -10,7 +10,8 @@ import {
 
 export { EXIT_CLEAN, EXIT_ERROR, EXIT_VIOLATIONS } from '#src/commands/shared.ts';
 
-function createCli(): ReturnType<typeof cac> {
+/** Exported for the test that compares the agent skill with the real commands. */
+export function createCli(): ReturnType<typeof cac> {
   const cli = cac('layerscope');
   registerCommands(cli);
   acceptDashedBooleans(cli);
