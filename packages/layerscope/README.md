@@ -163,6 +163,16 @@ writes nothing. `--format text` (default) or `json`. See
 npx layerscope plan cart app/components/cart app/composables/useCart.ts
 ```
 
+### `layerscope affected [root] [...files]`
+
+Lists the layers that a change touches, one on each line, also the ones that use the changed layer
+only by auto-import. It takes `--changed` (default), `--since <ref>`, `--staged` or files. See the
+[CLI reference](https://layerscope.kitdev.space/reference/cli#layerscope-affected).
+
+```bash
+npx layerscope affected --since origin/main
+```
+
 ### `layerscope layers [root]`
 
 Lists the layers, highest priority first: where each one comes from, what it may use, what it

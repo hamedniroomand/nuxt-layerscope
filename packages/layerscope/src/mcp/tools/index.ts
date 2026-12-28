@@ -1,6 +1,7 @@
 import { checkTool } from '#src/mcp/tools/check.ts';
 import type { Tool } from '#src/mcp/types.ts';
 
+import { affectedTool } from './affected.ts';
 import { canUseTool } from './can-use.ts';
 import { graphTool } from './graph.ts';
 import { layersTool } from './layers.ts';
@@ -16,4 +17,5 @@ export const TOOLS: Tool[] = [
   canUseTool,
   suggestTool,
   graphTool,
+  affectedTool,
 ];

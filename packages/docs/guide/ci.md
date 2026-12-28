@@ -128,6 +128,53 @@ them as fixed. The GitHub Action covers the `github` format only.
 
 `root` is the Nuxt project, relative to the repository. Run one step per app. With `comment: true`, each step posts its own comment. The heading shows the root (no root for `.`).
 
+## Test only the affected layers
+
+[`layerscope affected`](../reference/cli#layerscope-affected) lists the layers that a pull request
+touches, one on each line. This workflow runs the Vitest tests of these layers only. It takes the
+tests of `root` from `test/` and the tests of each other layer from its folder in `layers/`. Change
+the paths when your layer names are not the folder names.
+
+```yaml [.github/workflows/test.yml]
+name: Test affected layers
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # `affected` needs the history of the base branch
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Test the affected layers
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          # Outside the checkout: a new file in the project counts as a change.
+          list="$RUNNER_TEMP/affected.txt"
+          npx layerscope affected --prepare --since "origin/$BASE" > "$list"
+          dirs=()
+          while read -r layer; do
+            case "$layer" in
+              root) dirs+=(test/) ;;
+              *) dirs+=("layers/$layer/") ;;
+            esac
+          done < "$list"
+          if [ ${#dirs[@]} -gt 0 ]; then npx vitest run --passWithNoTests "${dirs[@]}"; fi
+```
+
+The list cannot show each use, such as a plugin or a URL in a custom wrapper: see
+[What is not seen](../reference/cli#what-is-not-seen). Run all tests on the main branch.
+
 ## Git hooks
 
 A full check of a large project can take too long for a hook, and it shows findings in files that
