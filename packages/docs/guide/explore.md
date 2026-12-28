@@ -4,9 +4,30 @@ description: Trace one symbol with why, draw the Nuxt layer graph, and find unus
 
 # Explore dependencies
 
-`layerscope check` tells you what is wrong. Three more commands help you understand the codebase
-before you change it: `why` traces one symbol, `graph` draws the whole picture, and `unused` finds
-what nothing depends on.
+`layerscope check` tells you what is wrong. Four more commands help you understand the codebase
+before you change it: `symbols` finds what exists, `why` traces one symbol, `graph` draws the whole
+picture, and `unused` finds what nothing depends on.
+
+## Find what exists with `symbols`
+
+Before you write a composable or a component, look for one. With layers, it can be in another
+folder, and no import statement leads you to it:
+
+```bash
+npx layerscope symbols --search cart --from admin
+```
+
+```text
+  useCart      auto-import  shop  not-allowed  2 uses  layers/shop/app/composables/useCart.ts
+  CartSummary  component    shop  not-allowed  1 use   layers/shop/app/components/CartSummary.vue
+
+2 symbols match. "admin" may use none of them.
+```
+
+`--from` takes a layer or a file, and says for each symbol whether it may use it. A symbol that it
+may not use is still listed: it exists, so move it to a shared layer or ask before you change
+`allow`. Do not write a copy. `--allowed` leaves these out. Without `--search`, every symbol of the
+layers is listed. See [`layerscope symbols`](../reference/cli#layerscope-symbols).
 
 ## Trace a symbol with `why`
 
@@ -155,12 +176,13 @@ them. Treat the list as a starting point for review, not a delete list.
 
 ## Options
 
-All three commands take `--config`, `--prepare`, `--source` and `--verbose`, like `check`.
+All four commands take `--config`, `--prepare`, `--source` and `--verbose`, like `check`.
 
-| Command  | Formats                            | Exit code                                  |
-| -------- | ---------------------------------- | ------------------------------------------ |
-| `why`    | `text` (default), `json`           | `0` when the symbol is used, `2` otherwise |
-| `graph`  | `mermaid` (default), `dot`, `json` | `0`                                        |
-| `unused` | `text` (default), `json`           | `0`                                        |
+| Command   | Formats                            | Exit code                                  |
+| --------- | ---------------------------------- | ------------------------------------------ |
+| `symbols` | `text` (default), `json`           | `0`, also without a match                  |
+| `why`     | `text` (default), `json`           | `0` when the symbol is used, `2` otherwise |
+| `graph`   | `mermaid` (default), `dot`, `json` | `0`                                        |
+| `unused`  | `text` (default), `json`           | `0`                                        |
 
 See the [CLI reference](../reference/cli) for every option.

@@ -1,6 +1,6 @@
 import type { LayerList, LayerRow } from '#src/layer-list.ts';
 import { plural } from '#src/utils/strings.ts';
-import { displayWidth, printable } from '#src/utils/width.ts';
+import { alignRows, printable } from '#src/utils/width.ts';
 
 export const LAYERS_FORMATS = ['text', 'json'] as const;
 
@@ -47,17 +47,6 @@ function cells(row: LayerRow): string[] {
   ].map(cell => printable(cell));
 }
 
-function table(rows: string[][]): string[] {
-  const widths = HEADER.map((_, column) => Math.max(...rows.map(row => displayWidth(row[column]))));
-  return rows.map(row => {
-    const padded = row.map((cell, column) => {
-      const space = ' '.repeat(widths[column] - displayWidth(cell));
-      return RIGHT_ALIGNED.has(column) ? `${space}${cell}` : `${cell}${space}`;
-    });
-    return `  ${padded.join('  ')}`.trimEnd();
-  });
-}
-
 function presetLine({ preset }: LayerList): string[] {
   if (preset === null) {
     return [];
@@ -71,5 +60,5 @@ export function formatLayers(list: LayerList, format: LayersFormat): string {
     return `${JSON.stringify(list, null, 2)}\n`;
   }
   const rows = [HEADER, ...list.layers.map(row => cells(row))];
-  return `${[INTRO, '', ...table(rows), ...presetLine(list)].join('\n')}\n`;
+  return `${[INTRO, '', ...alignRows(rows, RIGHT_ALIGNED), ...presetLine(list)].join('\n')}\n`;
 }

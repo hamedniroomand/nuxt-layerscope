@@ -49,8 +49,9 @@ code says what happened:
 | `2`  | Config or input problem. Read stderr: it names the file and what to do. |
 
 All commands are listed in the [CLI reference](../reference/cli#exit-codes). Other commands that
-help with a finding: `layerscope why <symbol>` (every use of a symbol), `layerscope fix --dry-run`
-(prints the file moves a suggestion needs) and `layerscope fix --apply` (makes them).
+help with a finding: `layerscope symbols --search <text>` (what exists), `layerscope why <symbol>`
+(every use of a symbol), `layerscope fix --dry-run` (prints the file moves a suggestion needs) and
+`layerscope fix --apply` (makes them).
 
 ## Read the JSON
 
@@ -141,6 +142,7 @@ name, so `can_use` may show as `layerscope.can_use`.
 
 | Tool      | Use it to                                                                                                                                                                                                                   |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `symbols` | Find a component or composable before you write one, with the `status` that `can_use` gives.                                                                                                                                |
 | `check`   | Get the findings, with a suggestion each. Filter by file, layer, rule or severity.                                                                                                                                          |
 | `why`     | See every use of a symbol, the layer that owns it, and whether each use is allowed.                                                                                                                                         |
 | `layers`  | See the layers in priority order, where each comes from, what it may use (`allow`) and makes public (`expose`), and how many files it overrides.                                                                            |
@@ -164,7 +166,9 @@ path outside the root.
 The one write is the option `--prepare`, which runs `nuxi prepare` once when the server starts.
 That writes the generated files in `.nuxt`. It is off by default. The rules above still hold: an
 assistant must not loosen `allow` to get a clean result, and `can_use` says to ask the user.
-`check` and `graph` cut a long answer at `limit` (50 by default, 500 at most) and say so.
+`check`, `graph` and `symbols` cut a long answer at `limit` (50 by default, 500 at most) and say
+so. For an unknown name, `can_use` gives up to 3 names in `similar`, in a second block after the
+error message.
 
 ## Check after each edit
 
@@ -235,9 +239,13 @@ This project uses layerscope to keep Nuxt layers apart.
   `suggestion` says. `npx layerscope fix --dry-run` lists the moves. `--apply` makes them. It
   refuses to run when a check fails (for example, a git working tree with changes). Do not use
   `--allow-dirty` without asking.
+- Before you write a new component or composable, run
+  `npx layerscope symbols --search <words> --from <layer or file>`. If one exists, use it. If its
+  `status` is `not-allowed` or `not-exposed`, do not write a copy: ask.
 - Do not edit `allow`, `rules`, `globals` or the baseline file to silence a finding. Ask
   first: allowing a dependency is a design decision.
-- Optional: `npx layerscope mcp` is a read-only MCP server (`can_use`, `check`, `why`, `layers`,
-  `suggest`, `graph`); call `can_use` before you use a symbol from another layer.
+- Optional: `npx layerscope mcp` is a read-only MCP server (`symbols`, `can_use`, `check`, `why`,
+  `layers`, `suggest`, `graph`). Call `symbols` before you write a new component or composable,
+  and `can_use` before you use a symbol from another layer.
 - Docs for tools: https://layerscope.kitdev.space/llms-full.txt
 ```

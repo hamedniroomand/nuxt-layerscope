@@ -18,8 +18,9 @@ export const SUPPORTED_PROTOCOL_VERSIONS = [
 
 const INSTRUCTIONS =
   'Questions about the layers of a Nuxt project. Every tool only reads: none changes code, config ' +
-  'or the baseline. Call can_use before you ' +
-  'use a symbol from another layer, and check after you change code. Do not loosen "allow", add ' +
+  'or the baseline. Call symbols before you write a new component or composable: one may ' +
+  'exist. Call can_use before you use a symbol from another layer, and check after you change ' +
+  'code. Do not loosen "allow", add ' +
   '"globals", change "rules" or edit the baseline to get a clean result: that is a design ' +
   'decision for the user.';
 
@@ -48,6 +49,13 @@ function textResult(text: string, isError: boolean): object {
   return { content: [{ type: 'text', text }], isError };
 }
 
+function errorResult(error: Error): object {
+  const extra = error instanceof ToolError ? error.extra : undefined;
+  // Not `structuredContent`: a client checks that against the output schema of the tool.
+  const texts = [error.message, ...(extra === undefined ? [] : [JSON.stringify(extra)])];
+  return { content: texts.map(text => ({ type: 'text', text })), isError: true };
+}
+
 async function callTool(tool: Tool, args: unknown, session: ProjectSession): Promise<object> {
   // The spec asks for a result the model can read, so it can correct itself, not a protocol error.
   const problem = validateArgs(tool.inputSchema, args);
@@ -59,7 +67,7 @@ async function callTool(tool: Tool, args: unknown, session: ProjectSession): Pro
     return { ...textResult(JSON.stringify(data), false), structuredContent: data };
   } catch (error) {
     if (error instanceof ToolError || error instanceof LayerscopeError) {
-      return textResult(error.message, true);
+      return errorResult(error);
     }
     throw error;
   }

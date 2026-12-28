@@ -22,3 +22,17 @@ export function displayWidth(text: string): number {
 export function printable(text: string): string {
   return text.replaceAll(/\p{Cc}/gu, char => JSON.stringify(char).slice(1, -1));
 }
+
+/** The rows of a table with aligned columns, indented by two spaces. */
+export function alignRows(rows: string[][], rightAligned = new Set<number>()): string[] {
+  const widths = (rows[0] ?? []).map((_, column) =>
+    Math.max(...rows.map(row => displayWidth(row[column]))),
+  );
+  return rows.map(row => {
+    const padded = row.map((cell, column) => {
+      const space = ' '.repeat(widths[column] - displayWidth(cell));
+      return rightAligned.has(column) ? `${space}${cell}` : `${cell}${space}`;
+    });
+    return `  ${padded.join('  ')}`.trimEnd();
+  });
+}

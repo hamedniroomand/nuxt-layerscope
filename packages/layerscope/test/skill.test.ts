@@ -29,8 +29,8 @@ describe('the agent skill', () => {
 
 describe('the check of the names', () => {
   it.each([
-    ['a command that does not exist', 'Run `npx nuxt-layerscope symbols`.'],
-    ['a command without its prefix', 'Run `symbols`.'],
+    ['a command that does not exist', 'Run `npx nuxt-layerscope symbol`.'],
+    ['a command without its prefix', 'Run `why`.'],
     ['a flag that does not exist', 'Run `npx nuxt-layerscope check --fast`.'],
     ['a flag of another command', 'Run `npx nuxt-layerscope check --allow-dirty`.'],
     ['a flag without a command', 'Never use `--allow-dirty`.'],
