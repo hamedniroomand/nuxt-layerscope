@@ -26,14 +26,38 @@ export default [
 With `@nuxt/eslint`, add `layerscope.configs.recommended` to the configs you pass to
 `withNuxt()`.
 
-| Rule                              | Recommended | Reports                                                        |
-| --------------------------------- | ----------- | -------------------------------------------------------------- |
-| `layerscope/layer-boundary`       | `error`     | [`layer-boundary`](../reference/rules) findings                |
-| `layerscope/layer-internal`       | `error`     | [`layer-internal`](../reference/rules#layer-internal) findings |
-| `layerscope/unresolved-reference` | `warn`      | [`unresolved-reference`](../reference/rules) findings          |
+| Rule                               | Recommended | Reports                                                                      |
+| ---------------------------------- | ----------- | ---------------------------------------------------------------------------- |
+| `layerscope/layer-boundary`        | `error`     | [`layer-boundary`](../reference/rules) findings                              |
+| `layerscope/layer-internal`        | `error`     | [`layer-internal`](../reference/rules#layer-internal) findings               |
+| `layerscope/unresolved-reference`  | `warn`      | [`unresolved-reference`](../reference/rules) findings                        |
+| `layerscope/shadowed-component`    | `warn`      | [`shadowed-component`](../reference/rules#shadowed-component) findings       |
+| `layerscope/shadowed-layout`       | `warn`      | [`shadowed-layout`](../reference/rules#shadowed-layout) findings             |
+| `layerscope/shadowed-middleware`   | `warn`      | [`shadowed-middleware`](../reference/rules#shadowed-middleware) findings     |
+| `layerscope/shadowed-page`         | `warn`      | [`shadowed-page`](../reference/rules#shadowed-page) findings                 |
+| `layerscope/shadowed-server-route` | `warn`      | [`shadowed-server-route`](../reference/rules#shadowed-server-route) findings |
+| `layerscope/shadowed-auto-import`  | `warn`      | [`shadowed-auto-import`](../reference/rules#shadowed-auto-import) findings   |
 
 Severities come from the ESLint config; the `rules` section of `layerscope.config.ts` does not
 apply here. Layers, `allow` lists, `ignore`, `globals` and `typeImports` do.
+
+### Overridden files
+
+A `shadowed-*` finding is on a whole file: the one that Nuxt does not use, because a file of
+another layer overrides it. The rule reports it at the start of that file, with the message of
+`layerscope check`. The file that Nuxt uses has no finding.
+
+- The findings come from the registry, not from the text in the editor. After you add, rename or
+  delete a file, they change when the registry is written again.
+- As in `check`, `ignore` does not apply to these rules.
+- ESLint ignores `node_modules` by default, so it shows no finding on a file of a layer that is
+  installed there. `check` reports it.
+- Without the registry, for example with only the `.d.ts` files, these rules report nothing.
+  `layerscope/layer-boundary` says once per file that the registry is missing.
+- When an override is intended, declare it with
+  [`overrides` or `overridable`](../reference/config#overrides-and-overridable). Then `check` and
+  the linter do not report it.
+- A baseline does not apply in the linter.
 
 ### Caching
 
@@ -75,14 +99,18 @@ oxlint loads the same plugin as a JS plugin:
   "jsPlugins": [{ "name": "layerscope", "specifier": "nuxt-layerscope/eslint" }],
   "rules": {
     "layerscope/layer-boundary": "error",
-    "layerscope/unresolved-reference": "warn"
+    "layerscope/unresolved-reference": "warn",
+    "layerscope/shadowed-component": "warn"
   }
 }
 ```
 
+Add the other `shadowed-*` rules in the same way.
+
 oxlint hands plugins only the `<script>` of a `.vue` file. layerscope reads the saved file to see
 the template too; findings in the template are reported at the start of the script, with the
-template line in the message.
+template line in the message. oxlint does not run JS plugins on a `.vue` file without a
+`<script>`, so it shows no finding on such a file, also no `shadowed-*` finding.
 
 ## Files outside the layer root
 
@@ -114,6 +142,12 @@ export default [
       'layerscope/layer-boundary': ['error', { root }],
       'layerscope/layer-internal': ['error', { root }],
       'layerscope/unresolved-reference': ['warn', { root }],
+      'layerscope/shadowed-component': ['warn', { root }],
+      'layerscope/shadowed-layout': ['warn', { root }],
+      'layerscope/shadowed-middleware': ['warn', { root }],
+      'layerscope/shadowed-page': ['warn', { root }],
+      'layerscope/shadowed-server-route': ['warn', { root }],
+      'layerscope/shadowed-auto-import': ['warn', { root }],
     },
   },
 ];
@@ -127,7 +161,13 @@ oxlint has no `configs.recommended`, so list the same rules:
   "rules": {
     "layerscope/layer-boundary": ["error", { "root": "../app" }],
     "layerscope/layer-internal": ["error", { "root": "../app" }],
-    "layerscope/unresolved-reference": ["warn", { "root": "../app" }]
+    "layerscope/unresolved-reference": ["warn", { "root": "../app" }],
+    "layerscope/shadowed-component": ["warn", { "root": "../app" }],
+    "layerscope/shadowed-layout": ["warn", { "root": "../app" }],
+    "layerscope/shadowed-middleware": ["warn", { "root": "../app" }],
+    "layerscope/shadowed-page": ["warn", { "root": "../app" }],
+    "layerscope/shadowed-server-route": ["warn", { "root": "../app" }],
+    "layerscope/shadowed-auto-import": ["warn", { "root": "../app" }]
   }
 }
 ```
