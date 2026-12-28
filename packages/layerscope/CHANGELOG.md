@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.14.0
+
+### Minor Changes
+
+- [#325](https://github.com/hamedniroomand/nuxt-layerscope/pull/325) [`74957ce`](https://github.com/hamedniroomand/nuxt-layerscope/commit/74957cef857ebeca7f660eee2ad126237e5cce8f) - Add `layerscope affected` and the MCP tool `affected`: they list the layers that a change touches, also through auto-imports, so CI can run only the tests of these layers. It takes `--changed`, `--since`, `--staged` or files.
+
+- [#323](https://github.com/hamedniroomand/nuxt-layerscope/pull/323) [`971d56e`](https://github.com/hamedniroomand/nuxt-layerscope/commit/971d56e85ad91ed355cc762422aa84d7e30b1e8b) - The ESLint and oxlint plugin now has the six `shadowed-*` rules, which report at the start of a file that another layer overrides. `configs.recommended` turns them on as `warn`, as in `check`.
+
+- [#322](https://github.com/hamedniroomand/nuxt-layerscope/pull/322) [`7e08af0`](https://github.com/hamedniroomand/nuxt-layerscope/commit/7e08af03eb7734116ab722dbc72df91a47afa371) - Add the `overrides` and `overridable` keys for a layer, to declare the overrides that are intended. The `shadowed-*` rules do not report them, and a use of an overridden name counts for the replaced layer, so it gives no false `layer-boundary` or `layer-cycle` finding. `drift` lists a new entry of either key as a looser config.
+
+- [#315](https://github.com/hamedniroomand/nuxt-layerscope/pull/315) [`08fbbe7`](https://github.com/hamedniroomand/nuxt-layerscope/commit/08fbbe74a03a5dbb706a6cd89e85378686fef9fc) - Add `layerscope layers`: it lists the layers in the order of Nuxt, with where each one comes from, what it may use and how many files of other layers it overrides. The MCP tool `layers` gives the new fields `priority`, `from` and `replaces`.
+
+- [#321](https://github.com/hamedniroomand/nuxt-layerscope/pull/321) [`8c108fb`](https://github.com/hamedniroomand/nuxt-layerscope/commit/8c108fb62cec2e3449503d0b44ba9015eca8b20f) - Add `layerscope plan <layer> [root] [...files]`: it shows what happens if files, folders or globs become a new layer, also in an app without layers. It lists the dependencies in both directions, the imports to update and the config that passes, and writes nothing.
+
+- [#318](https://github.com/hamedniroomand/nuxt-layerscope/pull/318) [`017f197`](https://github.com/hamedniroomand/nuxt-layerscope/commit/017f1972fe44fe2427316118034dafdb25cfcd0e) - `drift` now says when the config is looser than on the base ref, for example a wider `allow` or a rule that is `off`, and lists the errors that this hides. The new `--fail-on-loosening` flag (and the action input `fail-on-loosening`) fails the run then; the label `layerscope: accept loosening` accepts it on a pull request.
+
+- [#316](https://github.com/hamedniroomand/nuxt-layerscope/pull/316) [`451f8f3`](https://github.com/hamedniroomand/nuxt-layerscope/commit/451f8f318729dcd7f0e0945d4511311c275bd81f) - The package ships an agent skill at `skills/nuxt-layerscope/SKILL.md`. Install it with `npx skills sync`, so that a coding assistant knows when to run layerscope and what needs your yes.
+
+- [#319](https://github.com/hamedniroomand/nuxt-layerscope/pull/319) [`2086444`](https://github.com/hamedniroomand/nuxt-layerscope/commit/208644457235bc5455f45f793e3f6092c2246707) - Add `layerscope symbols` and the MCP tool `symbols`: they find the components and auto-imports of your layers, and with `--from` say which ones a layer or a file may use. The MCP tool `can_use` now also answers for layouts and named middleware, gives up to 3 similar names for an unknown name, and refuses a `from` that is no layer and no file.
+
+- [#324](https://github.com/hamedniroomand/nuxt-layerscope/pull/324) [`a9f51f8`](https://github.com/hamedniroomand/nuxt-layerscope/commit/a9f51f8e5b10485bf784c7d984f42a7560acbb99) - Add the `layer-server-route` rule (default `warn`), which reports `$fetch` and `useFetch` calls to a server route of a layer that the file may not use. Add the `layer-page` rule (default `off`), which does the same for `navigateTo` and `<NuxtLink>`. Both need the Nuxt module.
+
+### Patch Changes
+
+- [#320](https://github.com/hamedniroomand/nuxt-layerscope/pull/320) [`a2966dd`](https://github.com/hamedniroomand/nuxt-layerscope/commit/a2966dd429675f8a10a54f06ece2c4db7c80adab) - Read the server auto-imports on Nuxt 5, so server utils are no longer reported as unresolved. Nuxt 5 support is experimental.
+
 ## 0.13.1
 
 ### Patch Changes

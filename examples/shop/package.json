@@ -17,6 +17,6 @@
     "vue": "^3.5.48"
   },
   "devDependencies": {
-    "nuxt-layerscope": "^0.13.1"
+    "nuxt-layerscope": "^0.14.0"
   }
 }
