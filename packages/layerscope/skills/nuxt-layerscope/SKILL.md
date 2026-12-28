@@ -44,6 +44,7 @@ suggestions and does not replace the full check.
 | Which layer depends on which?              | `npx nuxt-layerscope graph --format json`      | `graph(level)`          |
 | How do I fix the findings of this file?    | `suggestion` in the report of `check`          | `suggest(file)`         |
 | Which files would move?                    | `npx nuxt-layerscope fix --dry-run`            | `suggest(file)`         |
+| What breaks if files become a layer?       | `npx nuxt-layerscope plan <layer> <files>`     |                         |
 | What does nothing use?                     | `npx nuxt-layerscope unused`                   |                         |
 | What does my branch add?                   | `npx nuxt-layerscope drift --base origin/main` |                         |
 

@@ -58,7 +58,7 @@ export function blindSpotLines(spots: BlindSpot[]): string[] {
   return lines;
 }
 
-function unreadableOf(spots: BlindSpot[]): { file: string; reason: string }[] {
+export function unreadableOf(spots: BlindSpot[]): { file: string; reason: string }[] {
   return spots.flatMap(spot => (spot.kind === 'unreadable' ? spot.files : []));
 }
 
@@ -93,7 +93,7 @@ export function toBlindSpotRows(spots: BlindSpot[], cwd: string, absolute = fals
   );
 }
 
-function unreadableText(files: { file: string; reason: string }[], cwd: string): string[] {
+export function unreadableText(files: { file: string; reason: string }[], cwd: string): string[] {
   if (files.length === 0) {
     return [];
   }

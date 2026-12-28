@@ -79,7 +79,7 @@ export function skillProblems(markdown: string): string[] {
     });
   // Outside code, nothing checks a name, so a command or a flag must not be there.
   const loose = prose.match(
-    /(?<=\s)--[a-z][\w-]*|\blayerscope (?:layers|symbols|check|fix|why|graph|mcp)\b/gu,
+    /(?<=\s)--[a-z][\w-]*|\blayerscope (?:layers|symbols|plan|check|fix|why|graph|mcp)\b/gu,
   );
   return [
     ...(loose ?? []).map(text => `outside code: ${text}`),

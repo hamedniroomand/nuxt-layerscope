@@ -86,6 +86,12 @@ with a suggested fix.
 
 </Card>
 
+<Card title="From one app to layers" icon="layers" to="/guide/move-a-feature">
+
+`layerscope plan` shows what breaks when some files become a layer, before you move one.
+
+</Card>
+
 <Card title="Configured in nuxt.config" icon="settings" to="/reference/config">
 
 Layers and rules sit next to the rest of your Nuxt config.

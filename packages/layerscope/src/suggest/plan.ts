@@ -11,7 +11,7 @@ import type { Context } from './context.ts';
 import { permits } from './context.ts';
 import { moveSuggestion } from './move.ts';
 
-interface Moved {
+export interface Moved {
   layer: string;
   file: string;
 }
@@ -28,7 +28,7 @@ function movesIn(findings: Finding[]): Map<string, Moved> {
 }
 
 /** The edge with the layer and path that the moves give to both of its ends. */
-function afterMoves(edge: Edge, moves: Map<string, Moved>): Edge {
+export function afterMoves(edge: Edge, moves: Map<string, Moved>): Edge {
   const importer = moves.get(edge.file);
   const imported = edge.to === null ? undefined : moves.get(edge.to);
   return {

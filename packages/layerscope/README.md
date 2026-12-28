@@ -151,6 +151,17 @@ words, and `--from <layer or file>` says which ones may be used there.
 npx layerscope symbols --search cart --from admin
 ```
 
+### `layerscope plan <layer> [root] [...files]`
+
+Shows what happens if files, folders or globs become the layer `<layer>`, also in an app without
+layers: what the layer uses, who uses it, the imports to update and the config that passes. It
+writes nothing. `--format text` (default) or `json`. See
+[Move a feature into a layer](https://layerscope.kitdev.space/guide/move-a-feature).
+
+```bash
+npx layerscope plan cart app/components/cart app/composables/useCart.ts
+```
+
 ### `layerscope layers [root]`
 
 Lists the layers, highest priority first: where each one comes from, what it may use, what it
