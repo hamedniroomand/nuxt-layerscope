@@ -12,7 +12,11 @@ import {
 
 import { dirname, join, resolve } from 'pathe';
 
-import { formatGrowthMarkdown, growthSentence } from '#src/report/drift.ts';
+import {
+  formatGrowthMarkdown,
+  formatLooseningMarkdown,
+  growthSentence,
+} from '#src/report/drift.ts';
 import { git } from '#test/git-project.ts';
 import { tempDir } from '#test/watch-project.ts';
 
@@ -95,6 +99,10 @@ function writeCliStub(scripts: string): void {
   // STUB_LS_GROWTH_TEXT, the whole growth line is only inside another line.
   writeFileSync(join(scripts, 'growth.md'), formatGrowthMarkdown(1, 'x'));
   writeFileSync(
+    join(scripts, 'loosening.md'),
+    `\n\`\`\`text\nConfig is looser, and hides 1 error:\n  allow      shop → admin\n\`\`\`\n${formatLooseningMarkdown('x')}`,
+  );
+  writeFileSync(
     join(scripts, 'growth-text.md'),
     `\n- layers/**${growthSentence(1, 'x', true)}**\n`,
   );
@@ -103,6 +111,7 @@ function writeCliStub(scripts: string): void {
     '#!/usr/bin/env bash\n' +
       'if [ -n "${STUB_LS_STATUS:-}" ]; then echo "boom" >&2; exit "$STUB_LS_STATUS"; fi\n' +
       'printf "### layerscope\\n\\n**adds 1** against \\`%s\\`\\n" "$*"\n' +
+      'if [ -n "${STUB_LS_LOOSENING:-}" ]; then cat "$(dirname "$0")/loosening.md"; exit 1; fi\n' +
       'if [ -n "${STUB_LS_GROWTH:-}" ]; then cat "$(dirname "$0")/growth.md"; exit 1; fi\n' +
       'if [ -n "${STUB_LS_GROWTH_TEXT:-}" ]; then cat "$(dirname "$0")/growth-text.md"; exit 1; fi\n',
   );

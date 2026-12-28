@@ -3,6 +3,7 @@ import type { Drift } from '#src/drift/index.ts';
 import type { BaselineEntry } from '#src/types.ts';
 
 import { describeEntry } from './baseline.ts';
+import { loosenedBlock } from './loosened.ts';
 
 export const DRIFT_FORMATS = ['text', 'markdown', 'json'] as const;
 
@@ -32,8 +33,10 @@ function list(title: string, entries: BaselineEntry[], bullet: string): string[]
 function formatJson(drift: Drift): string {
   const report = {
     ...drift,
-    // The notes go to stderr, so the JSON report does not change.
+    // The notes go to stderr. `unchecked` is one of them.
     notes: undefined,
+    unchecked: undefined,
+    hides: baselineSize(drift.hidden),
     adds: baselineSize(drift.added),
     fixes: baselineSize(drift.fixed),
   };
@@ -52,6 +55,17 @@ export function formatGrowthMarkdown(count: number, base: string): string {
   return `\n**${growthSentence(count, base, true)}**\n\nIf this growth is intended, for example after a stricter config or a newer layerscope, merge the change without this check.\n`;
 }
 
+/** The sentence for `--fail-on-loosening`. */
+export function looseningSentence(base: string, markdown: boolean): string {
+  const ref = markdown ? `\`${base}\`` : base;
+  return `✖ The config is looser than at ${ref} (--fail-on-loosening).`;
+}
+
+/** The end of a markdown report that fails `--fail-on-loosening`. */
+export function formatLooseningMarkdown(base: string): string {
+  return `\n**${looseningSentence(base, true)}**\n\nIf this change is intended, merge it without this check.\n`;
+}
+
 export function formatDrift(drift: Drift, format: DriftFormat): string {
   if (format === 'json') {
     return formatJson(drift);
@@ -63,6 +77,7 @@ export function formatDrift(drift: Drift, format: DriftFormat): string {
   const bullet = markdown ? '- ' : '  ';
   const lines = [
     head,
+    ...loosenedBlock(drift, markdown),
     ...list('Added:', drift.added, bullet),
     ...list('Fixed:', drift.fixed, bullet),
   ];

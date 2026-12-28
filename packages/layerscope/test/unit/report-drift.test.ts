@@ -17,6 +17,8 @@ const drift = (overrides: Partial<Drift> = {}): Drift => ({
   added: [],
   fixed: [],
   baselineSize: { base: 2, current: 1 },
+  loosened: [],
+  hidden: [],
   ...overrides,
 });
 

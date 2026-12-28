@@ -173,7 +173,7 @@ hook.
 ## `layerscope drift`
 
 ```bash
-layerscope drift [root] [--base origin/main] [--format text|markdown|json] [--fail-on-growth]
+layerscope drift [root] [--base origin/main] [--format text|markdown|json] [--fail-on-growth] [--fail-on-loosening]
 ```
 
 Compares the errors that the code has now with the [baseline](../guide/baseline) committed on the
@@ -193,7 +193,7 @@ count. Warnings do not fail `check`, so they can get to the base branch without 
 - An entry of the base baseline counts as fixed when the code does not have it now. This is also
   true for an entry that was fixed on the base without `--update-baseline`.
 - If the current config sets a rule to `warn` or `off`, the entries of that rule do not count as
-  added or fixed.
+  added or fixed. `drift` lists this as a [looser config](#a-looser-config).
 
 The baseline size counts all entries, warnings too. So it can change when `adds` and `fixes` do not.
 A base without a baseline file counts as empty. Without `--baseline`, the `baseline` key of the
@@ -209,10 +209,66 @@ base ref and in the working tree.
 have. The text report then ends with a line (red when colors are on) that says so, the markdown
 report with two more paragraphs, and with `--format json` the line goes to stderr.
 
+### A looser config
+
+`drift` also compares the config on the base ref with the config now, so a change cannot hide its
+own errors. When the config is looser, the text and markdown reports say so:
+
+```text
+adds 0, fixes 0 against main
+Baseline: 1 → 1 (±0)
+
+Config is looser, and hides 5 errors:
+  allow      shop → admin
+  allow      shared → shop
+  rules      layer-cycle: error → off
+
+Hidden:
+  layers/shop/server/api/order-count.get.ts  layer-boundary getOrderStore → admin
+  …
+```
+
+The config is compared after the preset is applied, so a preset that you write out as the same
+lists is not a change. The order of a list does not matter. Names and globs are compared as text,
+so a new entry is listed also when a wildcard already covers it. These changes are looser:
+
+| Key           | Looser when                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `allow`       | A layer may use more of another layer (not allowed → `only` → allowed), or it lost its list |
+| `expose`      | A list has a new entry, or the list is gone                                                 |
+| `rules`       | A rule goes from `error` to `warn` or `off`, or from `warn` to `off`                        |
+| `globals`     | A new entry                                                                                 |
+| `ignore`      | A new entry                                                                                 |
+| `typeImports` | From `check` to `ignore`                                                                    |
+
+A deleted config file is compared as an empty config. A renamed config file is compared by its
+content. When the base does not have the file of `--config`, `drift` uses the `layerscope.config.*`
+file of the base. A new layer is not looser, but a new `allow` entry that names it is listed. A layer that
+is gone is skipped. A base ref without a config has nothing to compare.
+
+The hidden errors are the errors of the current code with the base config, without the errors with
+the current config and without the entries of the base baseline. With `--format json`, the report
+has `loosened` (a list with `key`, `layer`, `from`, `to`), `hidden` (entries as in `added`) and
+`hides` (the number of hidden errors).
+
+`drift` reads the base config from git and writes no file. It runs that config, as it runs the
+config of the working tree. If the base config imports a file of the project, that file comes from
+the working tree, and `drift` prints a note: the result may not be exact.
+
+`drift` cannot compare the config when the options are in the `layerscope` key of `nuxt.config`
+(git has no evaluated value for the base), or when the base config does not load. It prints a note.
+
+`--fail-on-loosening` exits with 1 when the config is looser, also when this hides no error yet.
+It exits with `2` when `drift` cannot compare the config. For options in `nuxt.config`, move them to
+[`layerscope.config.ts`](./config) first, and turn the flag on after that change is in the base: the
+change itself cannot be compared.
+
 Also takes `--baseline`, `--config`, `--prepare` and `--source`. Exits `0`, or `1` with
-`--fail-on-growth` when the code has growth. Exits `2` for a root that is not in a git work tree, an
+`--fail-on-growth` when the code has growth or with `--fail-on-loosening` when the config is looser.
+Exits `2` for a root that is not in a git work tree, an
 unknown ref, git failing to list the renamed files, an invalid baseline, a baseline outside the git
-repository, or a baseline that is a symbolic link on the base ref.
+repository, a baseline that is a symbolic link on the base ref, or `--fail-on-loosening` when the
+config cannot be compared.
 
 ## `layerscope fix`
 
@@ -490,11 +546,11 @@ Also takes `--config`, `--prepare`, `--source` and `--verbose`. Exits `0`.
 Every command works with flags only and never prompts, so it is safe in scripts, CI and for
 [coding assistants](../guide/coding-tools).
 
-| Code | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | No errors (warnings do not fail), a baseline was written, `why` found the symbol, or `init`/`drift`/`fix`/`graph`/`unused` ran (`drift` without growth)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `1`  | `check`: an error finding is not in the baseline, or `--strict-baseline` and the baseline has fixed entries; `drift --fail-on-growth`: the code has errors that the baseline at the base ref does not have                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `2`  | Config or input problem: invalid config, unknown layer, missing or stale generated files, a component or auto-import dir that layerscope cannot open, a file that the generated types refer to that layerscope cannot reach, `why` found no use, invalid baseline file, a `drift` baseline that is outside the git repository or is a symbolic link on the base ref, a `drift` git error while it lists the renamed files, empty `--baseline` value, a `--config` value that is empty, a number, missing or given more than once, a config file or a folder on its path that layerscope cannot read, a config file or a baseline file that layerscope cannot write, `--strict-baseline` with `--update-baseline` or `--watch`, a refused or stopped `fix --apply` |
+| Code | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | No errors (warnings do not fail), a baseline was written, `why` found the symbol, or `init`/`drift`/`fix`/`graph`/`unused` ran (`drift` without growth or a failed `--fail-on-loosening`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `1`  | `check`: an error finding is not in the baseline, or `--strict-baseline` and the baseline has fixed entries; `drift --fail-on-growth`: the code has errors that the baseline at the base ref does not have; `drift --fail-on-loosening`: the config is looser than at the base ref                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `2`  | Config or input problem: invalid config, unknown layer, missing or stale generated files, a component or auto-import dir that layerscope cannot open, a file that the generated types refer to that layerscope cannot reach, `why` found no use, invalid baseline file, a `drift` baseline that is outside the git repository or is a symbolic link on the base ref, a `drift` git error while it lists the renamed files, `drift --fail-on-loosening` when the config cannot be compared, empty `--baseline` value, a `--config` value that is empty, a number, missing or given more than once, a config file or a folder on its path that layerscope cannot read, a config file or a baseline file that layerscope cannot write, `--strict-baseline` with `--update-baseline` or `--watch`, a refused or stopped `fix --apply` |
 
 ## Output streams
 
