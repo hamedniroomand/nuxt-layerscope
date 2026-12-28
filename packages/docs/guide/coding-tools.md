@@ -140,15 +140,16 @@ takes the same `--config`, `--source`, `--baseline` and `--prepare` options as
 [`check`](../reference/cli#layerscope-check). Assistants add the server name in front of a tool
 name, so `can_use` may show as `layerscope.can_use`.
 
-| Tool      | Use it to                                                                                                                                                                                                                   |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `symbols` | Find a component or composable before you write one, with the `status` that `can_use` gives.                                                                                                                                |
-| `check`   | Get the findings, with a suggestion each. Filter by file, layer, rule or severity.                                                                                                                                          |
-| `why`     | See every use of a symbol, the layer that owns it, and whether each use is allowed.                                                                                                                                         |
-| `layers`  | See the layers in priority order, where each comes from, what it may use (`allow`) and makes public (`expose`), and how many files it overrides.                                                                            |
-| `can_use` | Ask whether a layer or a file may use a layer or a symbol, and why not. The `status` is `same-layer`, `external`, `unrestricted` (no allow list), `allowed`, `partial` (only some symbols), `not-allowed` or `not-exposed`. |
-| `suggest` | Get the suggested fix for the findings in a file, for a move with the imports to update.                                                                                                                                    |
-| `graph`   | See which layer depends on which, at layer or file level.                                                                                                                                                                   |
+| Tool       | Use it to                                                                                                                                                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `symbols`  | Find a component or composable before you write one, with the `status` that `can_use` gives.                                                                                                                                |
+| `check`    | Get the findings, with a suggestion each. Filter by file, layer, rule or severity.                                                                                                                                          |
+| `why`      | See every use of a symbol, the layer that owns it, and whether each use is allowed.                                                                                                                                         |
+| `layers`   | See the layers in priority order, where each comes from, what it may use (`allow`) and makes public (`expose`), and how many files it overrides.                                                                            |
+| `can_use`  | Ask whether a layer or a file may use a layer or a symbol, and why not. The `status` is `same-layer`, `external`, `unrestricted` (no allow list), `allowed`, `partial` (only some symbols), `not-allowed` or `not-exposed`. |
+| `suggest`  | Get the suggested fix for the findings in a file, for a move with the imports to update.                                                                                                                                    |
+| `graph`    | See which layer depends on which, at layer or file level.                                                                                                                                                                   |
+| `affected` | See which layers a change touches, to know what to test and review. Takes `files`, else the changes in the working tree.                                                                                                    |
 
 Every tool only reads. The tools never write a file or edit `allow` or the baseline.
 
@@ -249,7 +250,7 @@ This project uses layerscope to keep Nuxt layers apart.
 - Do not edit `allow`, `rules`, `globals` or the baseline file to silence a finding. Ask
   first: allowing a dependency is a design decision.
 - Optional: `npx layerscope mcp` is a read-only MCP server (`symbols`, `can_use`, `check`, `why`,
-  `layers`, `suggest`, `graph`). Call `symbols` before you write a new component or composable,
+  `layers`, `suggest`, `graph`, `affected`). Call `symbols` before you write a new component or composable,
   and `can_use` before you use a symbol from another layer.
 - Docs for tools: https://layerscope.kitdev.space/llms-full.txt
 ```

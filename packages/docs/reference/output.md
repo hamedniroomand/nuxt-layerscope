@@ -316,3 +316,30 @@ relative to the project root:
 | `unresolved`            | `file`, `line` and `symbol` of the references in the moved files that do not resolve                |
 | `dynamicComponentFiles` | Files that choose a component at runtime, so a use can be missing                                   |
 | `globalComponents`      | Moved global components, which Vue can render by name                                               |
+
+## `affected` output
+
+[`layerscope affected`](./cli#layerscope-affected) writes the layer names, one on each line.
+`--format json` also says why each layer is in the list. The MCP tool `affected` gives the same
+data:
+
+```json
+{
+  "changed": ["shop"],
+  "affected": [
+    { "layer": "root", "via": "shop" },
+    { "layer": "shop", "via": null },
+    { "layer": "admin", "via": "shop" }
+  ]
+}
+```
+
+- `changed`: the layers that own a changed file.
+- `affected`: the changed layers and the ones that the change reaches, `root` first, then in
+  priority order.
+- `via`: one reason. `null` for a changed layer. A layer name: the layer uses that layer.
+  `config`: a change that reaches the whole app, so every layer has it. `name`: a name that the
+  layer uses or has can mean another file now, or a change of a file that wraps every page. `app`:
+  `root` with no other reason, because the app is built from all layers.
+
+With no change, both lists are empty.

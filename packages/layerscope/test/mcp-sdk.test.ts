@@ -80,6 +80,7 @@ describe('layerscope mcp with the SDK client', () => {
       'can_use',
       'suggest',
       'graph',
+      'affected',
     ]);
     expect(LATEST_PROTOCOL_VERSION).toBe('2025-11-25');
   });

@@ -50,6 +50,7 @@ layer uses something it isn't allowed to.
 - Cycle detection, presets and a drift report that shows what a pull request adds and fixes, and whether it made the config looser
 - Baselines for existing projects and a GitHub Action for CI
 - `layers`, `symbols`, `why`, `graph` and `unused` commands, an ESLint plugin and a DevTools tab
+- `affected` lists the layers that a change touches, so CI can test only those
 - `plan` shows what breaks when files become a new layer: see
   [Move a feature into a layer](https://layerscope.kitdev.space/guide/move-a-feature)
 

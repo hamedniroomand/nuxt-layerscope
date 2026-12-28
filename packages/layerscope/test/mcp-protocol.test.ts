@@ -57,7 +57,7 @@ describe('initialize', () => {
 });
 
 describe('tools/list', () => {
-  it('lists the six tools with schemas, and marks each as read-only', async () => {
+  it('lists the tools with schemas, and marks each as read-only', async () => {
     const reply = await request('tools/list');
     const tools = reply.result?.tools as {
       name: string;
@@ -73,8 +73,9 @@ describe('tools/list', () => {
       'can_use',
       'suggest',
       'graph',
+      'affected',
     ]);
-    expect(TOOLS).toHaveLength(7);
+    expect(TOOLS).toHaveLength(8);
     for (const tool of tools) {
       expect(tool.inputSchema.additionalProperties).toBe(false);
       expect(tool.outputSchema.type).toBe('object');

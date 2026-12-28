@@ -1,3 +1,4 @@
+import { registerAffected } from './affected.ts';
 import { registerGraph } from './graph.ts';
 import { registerLayers } from './layers.ts';
 import { registerPlan } from './plan.ts';
@@ -11,6 +12,7 @@ export function registerExplore(cli: Cli): void {
   registerLayers(cli);
   registerSymbols(cli);
   registerPlan(cli);
+  registerAffected(cli);
   registerWhy(cli);
   registerGraph(cli);
   registerUnused(cli);

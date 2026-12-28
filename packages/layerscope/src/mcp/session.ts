@@ -1,5 +1,6 @@
 import { isAbsolute, relative, resolve } from 'pathe';
 
+import { analyze } from '#src/analyze/index.ts';
 import { Analyzer } from '#src/devtools/analyzer.ts';
 import { computeEnvKey } from '#src/devtools/env-key.ts';
 import { createOwnerLookup } from '#src/nuxt/owner.ts';
@@ -30,12 +31,14 @@ export interface SessionOptions {
 export class ProjectSession {
   public readonly rootDir: string;
   private readonly analyzer: Analyzer;
+  private readonly options: SessionOptions;
   private readonly now: () => number;
   private last: { result: AnalyzeResult; at: number } | undefined;
   private pending: Promise<AnalyzeResult> | undefined;
   private startupError: string | undefined;
 
   public constructor(options: SessionOptions) {
+    this.options = options;
     this.rootDir = projectRoot(options.rootDir);
     this.now = options.now ?? Date.now;
     this.startupError = options.startupError;
@@ -69,6 +72,17 @@ export class ProjectSession {
     });
     const result = await this.pending;
     return result;
+  }
+
+  /**
+   * A new analysis that also reads the files that only `unused` and `affected` read. It is not
+   * kept: the other tools do not need those files.
+   */
+  public async fullResult(): Promise<AnalyzeResult> {
+    // Throws the startup error first, as every tool does.
+    await this.result();
+    const { configFile, source } = this.options;
+    return analyze({ rootDir: this.rootDir, configFile, source, extraFiles: true });
   }
 
   private async refresh(): Promise<AnalyzeResult> {

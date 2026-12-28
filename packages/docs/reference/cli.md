@@ -7,18 +7,19 @@ The package installs a `layerscope` command. Without installing, run it as
 layerscope <command> [options]
 ```
 
-| Command                                  | Description                                                                                |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [`init [root]`](#layerscope-init)        | Write a starter config from today's dependencies                                           |
-| [`drift [root]`](#layerscope-drift)      | Say how many errors the code adds and fixes                                                |
-| [`fix [root]`](#layerscope-fix)          | Print or make the file moves that fix boundary findings (only moves, no other suggestions) |
-| [`check [root]`](#layerscope-check)      | Check layer boundaries, including auto-imports                                             |
-| [`layers [root]`](#layerscope-layers)    | List the layers, highest priority first                                                    |
-| [`symbols [root]`](#layerscope-symbols)  | Find the components and auto-imports of the layers                                         |
-| [`why <symbol> [root]`](#layerscope-why) | List every use of a symbol and the layers it crosses                                       |
-| [`graph [root]`](#layerscope-graph)      | Print the dependency graph between layers or files                                         |
-| [`unused [root]`](#layerscope-unused)    | List components and auto-imports nothing references                                        |
-| [`mcp [root]`](#layerscope-mcp)          | Start an MCP server for coding assistants                                                  |
+| Command                                              | Description                                                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [`init [root]`](#layerscope-init)                    | Write a starter config from today's dependencies                                           |
+| [`drift [root]`](#layerscope-drift)                  | Say how many errors the code adds and fixes                                                |
+| [`fix [root]`](#layerscope-fix)                      | Print or make the file moves that fix boundary findings (only moves, no other suggestions) |
+| [`check [root]`](#layerscope-check)                  | Check layer boundaries, including auto-imports                                             |
+| [`layers [root]`](#layerscope-layers)                | List the layers, highest priority first                                                    |
+| [`symbols [root]`](#layerscope-symbols)              | Find the components and auto-imports of the layers                                         |
+| [`affected [root] [...files]`](#layerscope-affected) | List the layers that a change touches                                                      |
+| [`why <symbol> [root]`](#layerscope-why)             | List every use of a symbol and the layers it crosses                                       |
+| [`graph [root]`](#layerscope-graph)                  | Print the dependency graph between layers or files                                         |
+| [`unused [root]`](#layerscope-unused)                | List components and auto-imports nothing references                                        |
+| [`mcp [root]`](#layerscope-mcp)                      | Start an MCP server for coding assistants                                                  |
 
 `root` is the Nuxt project root and defaults to the current directory. `layerscope --help` and
 `layerscope <command> --help` print the options.
@@ -563,6 +564,97 @@ layerscope plan cart app/components/cart app/composables/useCart.ts
 
 The command exits `0`. It exits `2` for a layer name that exists already or is not a folder name,
 for a path that matches no file, for a file outside the project, and for a config or input problem.
+
+## `layerscope affected`
+
+```bash
+layerscope affected [root] [...files] [options]
+```
+
+Lists the layers that a change touches, one name on each line, so a script can run only their
+tests. A use counts also when it has no `import` line. It writes nothing.
+
+```text
+$ layerscope affected --since origin/main
+root
+shop
+admin
+```
+
+`root` is first, then the other layers in their priority order, as
+[`layers`](#layerscope-layers) lists them. stdout has only the names. Notes go to stderr. When
+nothing changed, stdout is empty.
+
+### The changes
+
+The selection is the one of [`check`](#checking-some-files): `--changed` (the default), `--since
+<ref>`, `--staged`, or files as arguments. Unlike `check`, all files count: CSS, JSON, assets,
+tests and deleted files too. A rename counts for the old and the new path. The first argument is
+the root when it is the folder of a Nuxt project.
+
+A file that you name is taken as changed in every way, because layerscope does not know what
+changed in it. A file that is deleted can be named too, when git knows it.
+
+### Which layers are affected
+
+- A layer that owns a changed file is **changed**. A file of the project that is in no layer counts
+  for `root`.
+- A layer that uses a changed layer is affected, directly or through other layers. The step is by
+  layer, not by file: a test that runs with no need is better than one that is skipped by mistake.
+  It counts every use that layerscope reads: auto-imports, components, layouts, route middleware,
+  imports, type uses, [server routes](./rules#layer-server-route) and [pages](./rules#layer-page)
+  by URL, and `nuxt.config` and local modules. A use of an
+  [accepted override](./config#overrides-and-overridable) counts for both layers.
+- `root` is in the list when anything changed, because the app is built from all layers.
+- A file that is added or deleted can change which file wins for a name. Each layer that uses the
+  name, or has a file with it, is affected. This covers components, auto-imports, layouts, route
+  middleware, pages, server routes and public files. It covers a changed file that adds or removes
+  an export too. For a server route or a page, each layer with a URL that the file can answer is
+  affected.
+- All layers are affected when one of these changes: `nuxt.config.*` or `app.config.*` in any
+  layer, or a file that they import; `package.json`, the lockfile, `pnpm-workspace.yaml`,
+  `.nuxtrc` or `.nuxtignore` of the project, also above the Nuxt root; a local module in
+  `modules/`; a file of a layer folder that is gone.
+- All layers are affected too when a default layout, a global route middleware, `app.vue`,
+  `error.vue` or `app/router.options` changes, and when the names of an added or deleted file
+  cannot be read (an `export * from` a package).
+- A layer that renders a component chosen at runtime (`<component :is>`) can render any component,
+  so it counts as a user of every layer that has one. A layer with a file that layerscope cannot
+  read counts as a user of every layer.
+
+The config and the baseline of layerscope change no part of the app, so they do not count. Files
+outside the project that no layer owns do not count either, for example another app of a monorepo,
+or a workspace package that is not a layer.
+
+### What is not seen
+
+layerscope does not see these uses, so test more than the list when your code depends on them:
+`runtimeConfig` keys, `useNuxtApp().$x`, CSS classes, plugins (also server middleware and server
+plugins), i18n keys, and the [uses by URL that are not checked](./rules#uses-by-url-that-are-not-checked),
+such as a custom wrapper, `router.push()` or `<a href>`. Uses by URL need the
+[Nuxt module](../guide/nuxt-module): without its registry, only a change of a route file or a page
+reaches the layers that call it. Test files are not read, so a test that imports from another layer
+adds no use. The same is true for files that match `ignore` and for layers installed as packages.
+Git does not see a change of a remote layer.
+
+### Options
+
+| Option              | Default               | Description                                                   |
+| ------------------- | --------------------- | ------------------------------------------------------------- |
+| `--changed`         | yes                   | The files that changed since the default branch, and new ones |
+| `--since <ref>`     |                       | The same, since the merge base with a git ref                 |
+| `--staged`          |                       | The files staged for commit                                   |
+| `--format <format>` | `text`                | `text` or [`json`](./output#affected-output)                  |
+| `--config <file>`   | `layerscope.config.*` | Config file, relative to the root                             |
+| `--prepare`         |                       | Run `nuxi prepare` first                                      |
+| `--source <source>` | `auto`                | [Symbol source](#source)                                      |
+| `--verbose`         |                       | Print where symbols were read from                            |
+
+The command exits `0`, also with no change. It exits `2` for an unknown ref, for a file that is not
+there and is not deleted in git, outside a git repository without files, and for a config or input
+problem. In a shallow clone without a merge base, fetch the history
+(`actions/checkout` with `fetch-depth: 0`) or pass `--since <ref>`. See
+[Test only the affected layers](../guide/ci#test-only-the-affected-layers).
 
 ## `layerscope why`
 

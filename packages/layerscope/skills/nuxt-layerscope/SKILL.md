@@ -47,6 +47,7 @@ suggestions and does not replace the full check.
 | How do I fix the findings of this file?    | `suggestion` in the report of `check`          | `suggest(file)`         |
 | Which files would move?                    | `npx nuxt-layerscope fix --dry-run`            | `suggest(file)`         |
 | What breaks if files become a layer?       | `npx nuxt-layerscope plan <layer> <files>`     |                         |
+| What must I test after a change?           | `npx nuxt-layerscope affected`                 | `affected(files)`       |
 | What does nothing use?                     | `npx nuxt-layerscope unused`                   |                         |
 | What does my branch add?                   | `npx nuxt-layerscope drift --base origin/main` |                         |
 
