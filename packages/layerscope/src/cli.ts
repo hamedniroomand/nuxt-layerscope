@@ -11,17 +11,20 @@ import {
 export { EXIT_CLEAN, EXIT_ERROR, EXIT_VIOLATIONS } from '#src/commands/shared.ts';
 
 /** Exported for the test that compares the agent skill with the real commands. */
-export function createCli(): ReturnType<typeof cac> {
+export function createCli(outputClosed?: AbortSignal): ReturnType<typeof cac> {
   const cli = cac('layerscope');
-  registerCommands(cli);
+  registerCommands(cli, outputClosed);
   acceptDashedBooleans(cli);
   cli.help();
   return cli;
 }
 
 /** Runs the CLI and resolves to its exit code. */
-export async function run(argv: string[] = process.argv): Promise<number> {
-  const cli = createCli();
+export async function run(
+  argv: string[] = process.argv,
+  outputClosed?: AbortSignal,
+): Promise<number> {
+  const cli = createCli(outputClosed);
   try {
     cli.parse(argv, { run: false });
     // cac keeps the arguments after `--` apart. They are positional arguments, also when they

@@ -89,18 +89,20 @@ async function replyToLine(line: string, handle: Handler): Promise<string | null
 
 /**
  * Reads lines from `chunks` and writes one line for each reply. Messages are handled one after
- * the other, in the order they arrive. Resolves when the input ends.
+ * the other, in the order they arrive. Resolves when the input ends. After `outputClosed` aborts,
+ * no reply can arrive, so the lines that are already read are not handled.
  */
 export async function serveLines(
   chunks: AsyncIterable<string | Buffer>,
   write: (line: string) => void,
   handle: Handler,
+  outputClosed?: AbortSignal,
 ): Promise<void> {
   let buffer = '';
   for await (const chunk of chunks) {
     buffer += String(chunk);
     let end = buffer.indexOf('\n');
-    while (end !== -1) {
+    while (end !== -1 && outputClosed?.aborted !== true) {
       const line = buffer.slice(0, end).trim();
       buffer = buffer.slice(end + 1);
       if (line !== '') {
@@ -114,7 +116,7 @@ export async function serveLines(
     }
   }
   const rest = buffer.trim();
-  if (rest !== '') {
+  if (rest !== '' && outputClosed?.aborted !== true) {
     const answer = await replyToLine(rest, handle);
     if (answer !== null) {
       write(`${answer}\n`);

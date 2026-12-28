@@ -189,6 +189,7 @@ layerscope check --watch
 12:03:41  214 files  +1 new  -0 fixed  18 ms  watching, Ctrl+C to exit
 ```
 
+- When the reader of its output pipe closes, the watch stops the next time it writes to stdout.
 - A change to one file analyzes that file again. Adding or deleting a file analyzes all files
   again, because it can change what an import resolves to. A change to a config file or to the
   generated files in `.nuxt` also gives a full run. When you change `buildDir`, restart
