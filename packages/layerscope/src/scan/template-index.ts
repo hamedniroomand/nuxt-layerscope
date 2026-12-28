@@ -11,8 +11,17 @@ export interface TemplateElement {
   dynamicIslandName: boolean;
 }
 
+/** The `to` or the `href` of a `<NuxtLink>`. */
+export interface TemplateLink {
+  /** The text of the attribute, or of the expression when it is bound. */
+  value: string;
+  bound: boolean;
+  offset: number;
+}
+
 export interface TemplateIndex {
   elements: TemplateElement[];
+  links: TemplateLink[];
   /**
    * `[start, end, content]` of template expressions. `content` is the text that Vue reads, with each
    * HTML character reference decoded.
@@ -74,6 +83,29 @@ function islandOf(node: VueAstNode): Pick<TemplateElement, 'islandName' | 'dynam
   return { islandName, dynamicIslandName };
 }
 
+/** The link of one attribute or `v-bind` with the name `name`. */
+function linkOf(node: VueAstNode, name: string): TemplateLink | null {
+  for (const prop of node.props ?? []) {
+    if (prop.type === ATTRIBUTE && prop.name === name && prop.value !== undefined) {
+      return { value: prop.value.content, bound: false, offset: prop.loc.start.offset };
+    }
+    if (prop.type === DIRECTIVE && isBind(prop, name) && prop.exp !== undefined) {
+      return { value: textOf(prop.exp), bound: true, offset: prop.loc.start.offset };
+    }
+  }
+  return null;
+}
+
+/** `to` wins over `href`, as in `<NuxtLink>`. */
+function indexLink(node: VueAstNode, index: TemplateIndex): void {
+  if (pascalCase(node.tag ?? '').replace(/^Lazy/u, '') === 'NuxtLink') {
+    const link = linkOf(node, 'to') ?? linkOf(node, 'href');
+    if (link !== null) {
+      index.links.push(link);
+    }
+  }
+}
+
 function indexElement(node: VueAstNode, index: TemplateIndex): void {
   let isAttr: string | null = null;
   let dynamicIs = false;
@@ -90,6 +122,7 @@ function indexElement(node: VueAstNode, index: TemplateIndex): void {
       }
     }
   }
+  indexLink(node, index);
   index.elements.push({
     tag: node.tag ?? '',
     offset: node.loc.start.offset,
@@ -101,7 +134,7 @@ function indexElement(node: VueAstNode, index: TemplateIndex): void {
 
 /** Element and expression positions, to point findings back at the source template. */
 export function indexTemplate(root: VueAstNode): TemplateIndex {
-  const index: TemplateIndex = { elements: [], expressions: [] };
+  const index: TemplateIndex = { elements: [], links: [], expressions: [] };
   const visit = (node: VueAstNode): void => {
     if (node.type === ELEMENT) {
       indexElement(node, index);

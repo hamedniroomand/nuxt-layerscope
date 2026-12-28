@@ -480,6 +480,10 @@ file does not have to exist yet. For a file, only the symbols of its context are
 does not get server utils. For a layer, `can_use` answers about the app symbol when the server has
 another file with the same name.
 
+`symbols` and `can_use` do not list server routes or pages, so they say nothing about a use by URL.
+The [`layer-server-route`](./rules#layer-server-route) and [`layer-page`](./rules#layer-page) rules
+of `check` report those.
+
 The command only reports: it exits `0`, also without a match, or `2` for a config or input problem.
 
 `--format json` gives the same data as the `symbols` tool. File paths are relative to the project
@@ -534,14 +538,20 @@ layerscope plan cart app/components/cart app/composables/useCart.ts
   plan until you name them.
 - The config block has the smallest `allow` and `expose` that pass after the move, also for the
   layers that you have. For these layers it shows only the keys that change. It can accept a dependency that `check` reports today, and the plan says so.
-  It covers [`layer-boundary`](./rules#layer-boundary) and [`layer-internal`](./rules#layer-internal),
-  not `layer-cycle`.
+  It covers [`layer-boundary`](./rules#layer-boundary), [`layer-internal`](./rules#layer-internal),
+  and [`layer-server-route`](./rules#layer-server-route) and [`layer-page`](./rules#layer-page) when
+  they are on, not `layer-cycle`. For a use by URL, an entry is the path of the route file or page
+  file in its layer.
+- A use by URL is listed by its URL, such as `POST /api/cart`. It gives no import to update. A use
+  that reaches a file that moves and a file that stays is left out: after the move, the URL reaches
+  two layers and no rule reports it.
 - When a moved file is an [intended override](./config#overrides-and-overridable), move its
   `overrides` entry to the new layer by hand. The plan lists the file under "Name conflicts".
 - The plan ends with what it cannot see: files with dynamic imports, references that do not resolve,
   components chosen at runtime, and uses by `runtimeConfig` keys, `useNuxtApp().$x`, CSS and i18n
-  keys. Asset paths in templates and styles, such as `~/assets/logo.png`, are not read either.
-  Test files are not read.
+  keys. Asset paths in templates and styles, such as `~/assets/logo.png`, are not read either, and
+  nor are URLs in a custom wrapper, `router.push()` or `<a href>`. Without the registry, no use by
+  URL is seen. Test files are not read.
 
 | Option              | Default               | Description                              |
 | ------------------- | --------------------- | ---------------------------------------- |
@@ -563,7 +573,8 @@ layerscope why <symbol> [root] [options]
 `symbol` is an auto-import (`useCart`), a component (`BaseButton`, `base-button`,
 `LazyBaseButton`), an import specifier (`#layers/web/app/composables/useCart`), or a layout or
 route middleware name (`shop`). See
-[Explore dependencies](../guide/explore#trace-a-symbol-with-why).
+[Explore dependencies](../guide/explore#trace-a-symbol-with-why). A use of a server route or a page
+by URL is not listed.
 
 | Option              | Default               | Description                        |
 | ------------------- | --------------------- | ---------------------------------- |

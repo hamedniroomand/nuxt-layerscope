@@ -28,6 +28,10 @@ const DESCRIPTIONS: Record<RuleName, string> = {
     'A server route is replaced by a route file with the same path in the server dir of another layer.',
   'shadowed-auto-import':
     'An auto-import is replaced by an auto-import of the same name from another file or package.',
+  'layer-server-route':
+    'A file calls a server route of a layer that its own layer does not allow, or of a route that the layer does not expose.',
+  'layer-page':
+    'A file links to a page of a layer that its own layer does not allow, or to a page that the layer does not expose.',
 };
 
 const RULES = Object.keys(DEFAULT_SEVERITY) as RuleName[];

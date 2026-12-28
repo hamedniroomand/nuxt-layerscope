@@ -131,9 +131,11 @@ function unseen(plan: LayerPlan, rootDir: string): string[] {
     );
   const lines = [
     ...blindSpotLines(simple),
-    'Not seen: uses by runtimeConfig keys, useNuxtApp().$x, CSS and i18n keys, and asset paths in templates and styles.',
+    'Not seen: uses by runtimeConfig keys, useNuxtApp().$x, CSS and i18n keys, asset paths in templates and styles, and URLs in a custom wrapper, router.push() or <a href>.',
     ...(plan.noNamedUses
-      ? ['Without the registry, uses of layouts and route middleware by name are not seen.']
+      ? [
+          'Without the registry, uses of layouts and route middleware by name, and uses by URL, are not seen.',
+        ]
       : []),
     ...(plan.blindSpots.some(spot => spot.kind === 'nuxt-content')
       ? ['Nuxt Content can render any component by its name from a content file.']

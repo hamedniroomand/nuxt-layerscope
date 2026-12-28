@@ -61,8 +61,8 @@ Config, in "layers":
   cart: { path: 'layers/cart', allow: ['root'], expose: ['CartBox', 'useCart'] },
 
 Not counted as uses: test files.
-Not seen: uses by runtimeConfig keys, useNuxtApp().$x, CSS and i18n keys, and asset paths in templates and styles.
-Without the registry, uses of layouts and route middleware by name are not seen.
+Not seen: uses by runtimeConfig keys, useNuxtApp().$x, CSS and i18n keys, asset paths in templates and styles, and URLs in a custom wrapper, router.push() or <a href>.
+Without the registry, uses of layouts and route middleware by name, and uses by URL, are not seen.
 `;
 
 describe('layerscope plan', () => {

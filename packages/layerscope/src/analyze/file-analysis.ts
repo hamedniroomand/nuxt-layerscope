@@ -1,36 +1,20 @@
-import type { OwnerLookup } from '#src/nuxt/owner.ts';
 import type { SymbolTarget } from '#src/nuxt/symbols.ts';
-import type { Overrides } from '#src/rules/overrides.ts';
 import type { FileScan, ImportRef, Named } from '#src/scan/types.ts';
-import type {
-  Context,
-  Edge,
-  Finding,
-  Layer,
-  Reference,
-  ReferenceKind,
-  Severity,
-  TypeImports,
-} from '#src/types.ts';
+import type { Context, Edge, Finding, Layer, Reference, ReferenceKind } from '#src/types.ts';
 import { lineColumn } from '#src/utils/position.ts';
 
+import type { AnalysisEnv } from './analysis-env.ts';
 import { CONTEXTS, contextOf } from './files.ts';
-import type { ImportEnv, ImportOutcome, ImportTarget } from './import-refs.ts';
+import type { ImportOutcome, ImportTarget } from './import-refs.ts';
 import { edgeTarget, isIgnored, locateUse, lookupAutoImports, outcomesOf } from './import-refs.ts';
 import { pageNameUses } from './page-names.ts';
 import { GLOBALS_HINT, unresolvedName } from './unresolved-messages.ts';
+import { urlEdges } from './url-edges.ts';
 
 /** The files whose `h(CartSummary)` and JSX tags Nuxt changes to the component: its loader reads no others. */
 const RENDER_FILE = /\.(?:vue|jsx|tsx)$/u;
 
-export interface AnalysisEnv extends ImportEnv {
-  ownerOf: OwnerLookup;
-  overrides: Overrides;
-  identifiers: Set<string>;
-  components: Set<string>;
-  typeImports: TypeImports;
-  unresolvedSeverity: Severity;
-}
+export type { AnalysisEnv } from './analysis-env.ts';
 
 /** Turns one file's scan into dependency edges and unresolved-reference findings. */
 export class FileAnalysis {
@@ -38,6 +22,8 @@ export class FileAnalysis {
   /** Uses in a type position: `typeof x`, and `import type` when types are ignored. Not in `edges`. */
   public readonly typeEdges: Edge[] = [];
   public readonly unresolved: Finding[] = [];
+  /** Uses of a server route or a page by URL. Not in `edges`: only the URL rules read them. */
+  public urlEdges: Edge[] = [];
   /** Renders a component chosen at runtime, so any component may be used. */
   public hasDynamicComponent = false;
   /** Why part of the file is not read; `null` when all of it is. The first reason is kept. */
@@ -93,6 +79,11 @@ export class FileAnalysis {
       this.addEdge(use.kind, use.name, use.offset, use.target);
     }
     this.addImports(scan);
+    this.urlEdges = urlEdges(scan, this.env, {
+      layer: this.layer.name,
+      context: this.context,
+      reference: (kind, symbol, offset) => this.reference(kind, symbol, offset),
+    });
     return this;
   }
 

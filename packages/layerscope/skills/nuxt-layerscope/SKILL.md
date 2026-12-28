@@ -7,6 +7,8 @@ description: Keeps the boundaries between Nuxt layers with layerscope. Use it in
 
 A Nuxt layer may use only what its `allow` list and the `expose` list of the other layer permit.
 Auto-imports and components count too, so a use with no `import` line can break a rule.
+A call by URL to a server route of another layer is a dependency too. It is not a way around a
+boundary.
 
 Run the commands from the Nuxt project root. The CLI is enough. MCP is optional.
 

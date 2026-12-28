@@ -88,6 +88,8 @@
     "@types/node": "^26.6.12",
     "ajv": "^8.20.0",
     "eslint": "^10.17.0",
+    "radix3": "1.1.2",
+    "rou3": "1.0.0",
     "typescript-eslint": "^8.77.0",
     "unimport": "7.2.2",
     "unrouting": "0.3.3",

@@ -1,15 +1,12 @@
 import type { Node } from 'oxc-parser';
-import type { ScopeTracker } from 'oxc-walker';
 
 import { fixedPath } from './ast.ts';
+import { isNuxtFunction } from './nuxt-function.ts';
 import type { VisitContext } from './script-visitors.ts';
 import type { Named } from './types.ts';
 
-/** The modules that export the `setPageLayout` of Nuxt. */
-const NUXT_MODULES = new Set(['#imports', '#app', '#app/composables/router', 'nuxt/app']);
-
 /** The value without the wrappers that Nuxt also removes: `('x')`, `'x' as const` and the like. */
-function unwrap(node: Node | null | undefined): Node | null | undefined {
+export function unwrap(node: Node | null | undefined): Node | null | undefined {
   let current = node;
   while (
     current?.type === 'ParenthesizedExpression' ||
@@ -89,15 +86,6 @@ function addPageMeta(arg: Node | undefined, ctx: VisitContext): void {
       addMiddleware(property.value, ctx);
     }
   }
-}
-
-/** The auto-import of Nuxt, or an import from Nuxt. A local function of that name is not it. */
-function isNuxtFunction(name: string, tracker: ScopeTracker): boolean {
-  const declaration = tracker.getDeclaration(name);
-  return (
-    declaration === null ||
-    (declaration.type === 'Import' && NUXT_MODULES.has(declaration.importNode.source.value))
-  );
 }
 
 /**

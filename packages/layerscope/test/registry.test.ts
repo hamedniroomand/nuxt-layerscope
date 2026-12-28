@@ -37,6 +37,7 @@ describe.each([
     expect(registry.notes).toEqual([]);
     expect(types.notes).toEqual([
       expect.stringContaining('The shadowed-* rules need the registry'),
+      expect.stringContaining('layer-server-route reported nothing'),
     ]);
   });
 });

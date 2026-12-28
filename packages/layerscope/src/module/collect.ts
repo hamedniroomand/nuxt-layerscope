@@ -2,14 +2,12 @@ import type { ProjectConfig } from '#src/config/effective.ts';
 import { layersForModule } from '#src/nuxt/layers.ts';
 import type {
   ComponentMode,
-  NamedFile,
   Registry,
   RegistryComponent,
   RegistryComponentDir,
   RegistryImportDir,
   ShadowedComponent,
   ShadowedFile,
-  ShadowedPage,
 } from '#src/registry/schema.ts';
 import { REGISTRY_VERSION } from '#src/registry/schema.ts';
 import { packageVersion } from '#src/version.ts';
@@ -20,7 +18,7 @@ import { activeImports, aliasedFile, registryImports, shadowedImports } from './
 import type { Component, ComponentsDir, Nitro, Nuxt, Unimport, UnimportImport } from './nuxt.ts';
 import { onNitroInit, readNuxtIgnore, usesNuxtContent } from './nuxt.ts';
 import { ServerImports, shadowedServerImports } from './server-imports.ts';
-import { recordNamedFiles, recordShadowedFiles, shadowedServerRoutes } from './shadowed-files.ts';
+import { recordAppTargets, recordRouteTargets } from './targets.ts';
 
 const SERVER_PLACEHOLDER = '/components/server-placeholder';
 
@@ -29,20 +27,15 @@ function toMode(mode: string | undefined): ComponentMode {
 }
 
 /** What Nuxt's own scan of the app gives: components, app auto-imports and their dirs. */
-interface AppPart {
+type AppPart = Awaited<ReturnType<typeof recordAppTargets>> & {
   componentDirs: RegistryComponentDir[];
   components: RegistryComponent[];
   shadowedComponents: ShadowedComponent[];
-  shadowedLayouts: ShadowedFile[];
-  shadowedMiddleware: ShadowedFile[];
-  shadowedPages: ShadowedPage[];
   shadowedImports: ShadowedFile[];
   /** Not resolved yet: the shared imports compare the raw `from` with the server imports. */
   imports: UnimportImport[];
   importDirs: RegistryImportDir[] | null;
-  layouts: NamedFile[];
-  middleware: NamedFile[];
-}
+};
 
 /**
  * Records what Nuxt resolves while it prepares or builds the app. Nuxt drops overridden
@@ -145,10 +138,10 @@ export class RegistryCollector {
    */
   public async collect(): Promise<Registry> {
     const { rootDir } = this.nuxt.options;
-    const [app, nitroDirs, serverRoutes] = await Promise.all([
+    const [app, nitroDirs, routes] = await Promise.all([
       this.appPart(),
       this.importDirs.recordNitro(rootDir, this.nitro),
-      shadowedServerRoutes(this.nitro),
+      recordRouteTargets(this.nitro),
     ]);
     const server = await this.serverImports.read(this.nitro, nitroDirs ?? []);
     // Only after the read. Nitro scans its import dirs before `nitro:init`, and Nuxt can sort the
@@ -180,8 +173,9 @@ export class RegistryCollector {
       shadowedMiddleware: app.shadowedMiddleware,
       shadowedPages: app.shadowedPages,
       shadowedImports: app.shadowedImports,
-      shadowedServerRoutes: serverRoutes,
+      ...routes,
       shadowedServerImports: lost,
+      pages: app.pages,
       componentDirs: app.componentDirs,
       importDirs,
       nuxtIgnore: readNuxtIgnore(this.nuxt),
@@ -215,26 +209,22 @@ export class RegistryCollector {
     // Cleared before the reads: a scan during them sets it again for the next collect.
     this.appScanned = false;
     const toFile = (path: string): string => this.toFile(path);
-    const [componentDirs, imports, importDirs, shadowedFiles, overriddenImports] =
-      await Promise.all([
-        this.componentDirs(),
-        activeImports(this.appImports),
-        this.importDirs.recordApp(this.nuxt.options.rootDir),
-        recordShadowedFiles(this.nuxt, toFile),
-        shadowedImports(this.appImports, toFile),
-      ]);
+    const [componentDirs, imports, importDirs, targets, overriddenImports] = await Promise.all([
+      this.componentDirs(),
+      activeImports(this.appImports),
+      this.importDirs.recordApp(this.nuxt.options.rootDir),
+      recordAppTargets(this.nuxt, toFile),
+      shadowedImports(this.appImports, toFile),
+    ]);
     const components = this.components();
     this.app = {
       componentDirs,
       components,
       shadowedComponents: this.shadowed(components),
-      shadowedLayouts: shadowedFiles.layouts,
-      shadowedMiddleware: shadowedFiles.middleware,
-      shadowedPages: shadowedFiles.pages,
+      ...targets,
       shadowedImports: overriddenImports,
       imports,
       importDirs,
-      ...recordNamedFiles(this.nuxt, toFile),
     };
     return this.app;
   }

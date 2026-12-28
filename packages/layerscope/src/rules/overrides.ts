@@ -33,6 +33,11 @@ export interface Replaced {
 
 export type Verdict = 'accepted' | 'reported' | 'forbidden';
 
+/** Pages and server routes have no name: a glob names them, and a use by URL names no file name. */
+function isUnnamed(kind: ReplacedKind): boolean {
+  return kind === 'page' || kind === 'server-route';
+}
+
 /** Whether the entries of a key cover a file of the layer that has the key. */
 function lists(
   entries: string[],
@@ -40,8 +45,7 @@ function lists(
   file: string,
   layer: Layer,
 ): boolean {
-  // Pages and server routes have no name, so only a glob covers them.
-  const unnamed = kind === 'page' || kind === 'server-route';
+  const unnamed = isUnnamed(kind);
   const reference: ReferenceKind = unnamed ? 'auto-import' : kind;
   const edge: Edge = {
     file: '',
@@ -160,6 +164,9 @@ export interface Overrides {
 }
 
 function keyOf(kind: ReplacedKind, winner: string, name: string): string {
+  if (isUnnamed(kind)) {
+    return `${kind}\0${winner}`;
+  }
   return `${kind}\0${winner}\0${kind === 'component' ? componentName(name) : name}`;
 }
 

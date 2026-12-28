@@ -77,6 +77,11 @@ interface AnalyzeResult {
    */
   typeEdges: Edge[];
   /**
+   * The uses of a server route or a page by URL, with the kinds `server-route` and `page`. Only
+   * `layer-server-route` and `layer-page` read them.
+   */
+  urlEdges: Edge[];
+  /**
    * Files that render a component chosen at runtime.
    * Can hold extra files that are not in `files`.
    */

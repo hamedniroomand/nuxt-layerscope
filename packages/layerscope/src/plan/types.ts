@@ -74,6 +74,6 @@ export interface LayerPlan {
   dynamicComponentFiles: string[];
   /** Moved global components: Vue can render them by name. */
   globalComponents: string[];
-  /** Without the registry, uses of layouts and route middleware by name are not seen. */
+  /** Without the registry, uses of layouts and route middleware by name, and by URL, are not seen. */
   noNamedUses: boolean;
 }

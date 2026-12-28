@@ -85,7 +85,9 @@
             "shadowed-middleware",
             "shadowed-page",
             "shadowed-server-route",
-            "shadowed-auto-import"
+            "shadowed-auto-import",
+            "layer-server-route",
+            "layer-page"
           ]
         },
         "severity": { "enum": ["error", "warn"] },
@@ -94,7 +96,7 @@
         "column": { "type": "integer", "minimum": 1 },
         "symbol": {
           "type": "string",
-          "description": "Identifier, component name, import specifier, a layer-cycle chain, the name or path of an overridden file, or the route of an overridden server route file (for example `GET /api/hello`)."
+          "description": "Identifier, component name, import specifier, a layer-cycle chain, the name or path of an overridden file, or the route of an overridden server route file (for example `GET /api/hello`), or the URL path of a use by URL."
         },
         "fromLayer": { "type": "string", "description": "The layer the file belongs to." },
         "toLayer": {
@@ -107,12 +109,12 @@
         },
         "allowed": {
           "type": "array",
-          "description": "layer-boundary only: the layers fromLayer may use whole.",
+          "description": "layer-boundary, layer-server-route and layer-page: the layers fromLayer may use whole.",
           "items": { "type": "string" }
         },
         "scoped": {
           "type": "array",
-          "description": "layer-boundary only: the layers fromLayer may use in part.",
+          "description": "layer-boundary, layer-server-route and layer-page: the layers fromLayer may use in part.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -125,7 +127,7 @@
         },
         "exposed": {
           "type": "array",
-          "description": "layer-internal only: what toLayer makes public.",
+          "description": "layer-internal, layer-server-route and layer-page: what toLayer makes public.",
           "items": { "type": "string" }
         },
         "unread": {
@@ -138,7 +140,7 @@
     },
     "suggestion": {
       "type": "object",
-      "description": "layer-boundary and layer-internal only.",
+      "description": "layer-boundary, layer-internal, layer-server-route and layer-page only.",
       "additionalProperties": false,
       "required": ["action", "message", "impact"],
       "properties": {
@@ -203,7 +205,9 @@
             "shadowed-middleware",
             "shadowed-page",
             "shadowed-server-route",
-            "shadowed-auto-import"
+            "shadowed-auto-import",
+            "layer-server-route",
+            "layer-page"
           ]
         },
         "file": { "type": "string" },

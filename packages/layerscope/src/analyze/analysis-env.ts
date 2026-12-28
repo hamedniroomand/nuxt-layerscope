@@ -1,19 +1,26 @@
 import { ruleSeverity } from '#src/config/rules.ts';
 import { loadAliases } from '#src/nuxt/aliases.ts';
-import type { OwnerLookup } from '#src/nuxt/owner.ts';
-import type { SymbolTable } from '#src/nuxt/symbols.ts';
 import type { Registry } from '#src/registry/schema.ts';
 import { layerPackageNames } from '#src/resolve/layer-package.ts';
 import { createOverrides } from '#src/rules/overrides.ts';
-import type { Layer, LayerscopeConfig } from '#src/types.ts';
+import type { Layer, LayerscopeConfig, Severity, TypeImports } from '#src/types.ts';
 
-import type { AnalysisEnv } from './file-analysis.ts';
+import type { ImportEnv } from './import-refs.ts';
 import { knownComponents, knownIdentifiers } from './known-globals.ts';
+import { urlRoutes } from './url-edges.ts';
+import type { UrlEnv } from './url-edges.ts';
+
+export interface AnalysisEnv extends ImportEnv, UrlEnv {
+  identifiers: Set<string>;
+  components: Set<string>;
+  typeImports: TypeImports;
+  unresolvedSeverity: Severity;
+}
 
 export interface AnalysisEnvInput {
-  table: SymbolTable;
+  table: UrlEnv['table'];
   registry: Registry | null;
-  ownerOf: OwnerLookup;
+  ownerOf: UrlEnv['ownerOf'];
   buildDir: string;
   config: LayerscopeConfig;
   layers: Layer[];
@@ -22,13 +29,14 @@ export interface AnalysisEnvInput {
 }
 
 /**
- * What every file analysis needs: symbols, aliases, layer package names, ownership, known globals
- * and the accepted overrides.
+ * What every file analysis needs: symbols, routes, aliases, layer package names, ownership, known
+ * globals and the accepted overrides.
  */
 export function createAnalysisEnv(input: AnalysisEnvInput): AnalysisEnv {
   const { table, registry, ownerOf, buildDir, config, layers } = input;
   return {
     table,
+    urls: urlRoutes(registry),
     overrides: createOverrides(input.overrideConfig ?? config, registry, ownerOf, layers),
     aliases: loadAliases(buildDir),
     buildDir,
