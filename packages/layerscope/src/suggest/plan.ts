@@ -37,6 +37,9 @@ export function afterMoves(edge: Edge, moves: Map<string, Moved>): Edge {
     fromLayer: importer?.layer ?? edge.fromLayer,
     to: imported?.file ?? edge.to,
     toLayer: imported?.layer ?? edge.toLayer,
+    ...(edge.otherFiles === undefined
+      ? {}
+      : { otherFiles: edge.otherFiles.map(file => moves.get(file)?.file ?? file) }),
   };
 }
 

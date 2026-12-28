@@ -7,13 +7,15 @@ import { yieldTurn } from '#src/utils/yield.ts';
 
 import { compareByPosition } from './compare.ts';
 import { cycleFindings } from './layer-cycle.ts';
-import { edgeFindings } from './layer-rules.ts';
+import { edgeFindings, urlFindings, urlNotes } from './layer-rules.ts';
 import { overrideNotes, shadowedFileFindings, shadowedFindings } from './shadowed.ts';
 
 export { replacedFileCounts } from './shadowed.ts';
 
 export interface RuleInput {
   edges: Edge[];
+  /** The uses by URL, which only the URL rules read. */
+  urlEdges?: Edge[];
   /** Found while analyzing files. */
   unresolved: Finding[];
   registry: Registry | null;
@@ -41,10 +43,12 @@ export async function runRules(
   if (registry !== null && input.full !== false) {
     notes.push(...overrideNotes(config, registry, input.ownerOf));
   }
+  notes.push(...urlNotes(registry, config));
   const found = [
     ...input.unresolved,
     ...edgeFindings(input.edges, config, input.layers),
     ...cycleFindings(input.edges, config),
+    ...urlFindings(input.urlEdges ?? [], config, input.layers),
     ...(registry === null ? [] : shadowedFindings(registry, input.ownerOf, config)),
     ...(registry === null ? [] : shadowedFileFindings(registry, input.ownerOf, config)),
   ].toSorted(compareByPosition);

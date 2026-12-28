@@ -158,6 +158,10 @@ tool call can fail with an error that names the file. Run `nuxi prepare` to fix 
 `nuxi dev`, the error can show for a short time after you add or delete a component or an
 auto-import file. The layerscope module then writes the registry again.
 
+`symbols`, `can_use`, `why` and `graph` do not see a use by URL, such as `useFetch('/api/x')`.
+`check` reports one with the [`layer-server-route`](../reference/rules#layer-server-route) and
+[`layer-page`](../reference/rules#layer-page) rules.
+
 The server refuses a path outside the project root. There is one exception: `can_use` and
 `suggest` also accept the path of a file that belongs to a layer, for example a file in a layer
 outside the root or in a `serverDir` outside it. The `files` filter of `check` always refuses a

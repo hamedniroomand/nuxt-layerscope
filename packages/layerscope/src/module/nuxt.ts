@@ -69,6 +69,8 @@ export interface Nitro {
     scanDirs?: string[];
     apiDir?: string;
     routesDir?: string;
+    /** The `handlers` option of Nitro, which modules also use. */
+    handlers?: NitroHandler[];
     /** The globs that Nitro's scan of the server dirs ignores, relative to each dir. */
     ignore?: string[];
   };

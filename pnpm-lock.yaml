@@ -352,6 +352,12 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
+      radix3:
+        specifier: 1.1.2
+        version: 1.1.2
+      rou3:
+        specifier: 1.0.0
+        version: 1.0.0
       typescript-eslint:
         specifier: ^8.77.0
         version: 8.77.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@6.0.3)

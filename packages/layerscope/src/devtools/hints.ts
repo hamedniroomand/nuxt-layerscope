@@ -1,4 +1,5 @@
 import { isScoped } from '#src/config/allow.ts';
+import { isUrlFinding } from '#src/suggest/context.ts';
 import type { AllowEntry, AnalyzeResult, Finding } from '#src/types.ts';
 
 import type { AllowHint } from './protocol.ts';
@@ -42,8 +43,12 @@ export function allowHint(finding: Finding, result: AnalyzeResult): AllowHint | 
   }
   // The suggestion counts the findings that are shown, so the files do too. The accepted findings
   // of the pair are only counted as `baselined`.
+  // A suggestion counts either the boundary findings of the pair or its URL findings.
+  const byUrl = isUrlFinding(finding);
   const inPair = (other: Finding): boolean =>
-    other.rule === 'layer-boundary' && other.fromLayer === fromLayer && other.toLayer === toLayer;
+    (byUrl ? isUrlFinding(other) : other.rule === 'layer-boundary') &&
+    other.fromLayer === fromLayer &&
+    other.toLayer === toLayer;
   const suppressed = (result.baseline?.suppressed ?? []).filter(other => inPair(other));
   const files = new Set(result.findings.filter(other => inPair(other)).map(other => other.file));
   const allow = result.config.layers?.[fromLayer]?.allow ?? [];

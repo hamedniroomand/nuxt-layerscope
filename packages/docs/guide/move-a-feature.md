@@ -52,7 +52,7 @@ Config, in "layers":
   cart: { allow: ['root'], expose: ['CartBox', 'useCart'] },
 
 Not counted as uses: test files.
-Not seen: uses by runtimeConfig keys, useNuxtApp().$x, CSS and i18n keys, and asset paths in templates and styles.
+Not seen: uses by runtimeConfig keys, useNuxtApp().$x, CSS and i18n keys, asset paths in templates and styles, and URLs in a custom wrapper, router.push() or <a href>.
 ```
 
 ## Read the plan

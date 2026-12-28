@@ -70,6 +70,8 @@ function registryOf(at: Project['at']): Registry {
     shadowedServerRoutes: shadowed(route, 'GET /api/hello', {}),
     shadowedImports: shadowed(composable, 'useTheme', {}),
     shadowedServerImports: shadowed(util, 'useDb', {}),
+    serverRoutes: [{ route: '/api/hello', method: 'GET', file: brand(route) }],
+    pages: [{ path: '/cart', file: brand(page) }],
     layouts: [{ name: 'default', file: brand(layout) }],
     middleware: [{ name: 'auth', file: brand(middleware) }],
     componentDirs: [],

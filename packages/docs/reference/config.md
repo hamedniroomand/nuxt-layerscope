@@ -193,7 +193,10 @@ nothing about a winner that no layer owns, such as a library.
 a use of `shared`: it is no [`layer-boundary`](./rules#layer-boundary) finding and it adds no
 [cycle](./rules#layer-cycle). `check`, `graph`, `why`, `fix`, `unused`, DevTools, the MCP server and
 the ESLint plugin all see it this way. It works for components, auto-imports, and the layouts and
-route middleware that code names.
+route middleware that code names. It also works for the server routes and pages that code uses by
+URL, in [`layer-server-route`](./rules#layer-server-route) and
+[`layer-page`](./rules#layer-page): the ESLint plugin does not run these two rules. When a URL can
+reach several files, each one must lead to the same layer, else the use stays on the winners.
 
 - When more than one layer has a replaced file, the use goes to the layer with the highest priority
   that the using layer may use. A layer that has a replaced file itself uses its own.
@@ -298,6 +301,8 @@ suggests the strictest preset that allows every dependency that exists today.
 | [`layer-boundary`](./rules#layer-boundary)               | `error` |
 | [`layer-cycle`](./rules#layer-cycle)                     | `off`   |
 | [`layer-internal`](./rules#layer-internal)               | `error` |
+| [`layer-server-route`](./rules#layer-server-route)       | `warn`  |
+| [`layer-page`](./rules#layer-page)                       | `off`   |
 | [`unresolved-reference`](./rules#unresolved-reference)   | `warn`  |
 | [`shadowed-component`](./rules#shadowed-component)       | `warn`  |
 | [`shadowed-layout`](./rules#shadowed-layout)             | `warn`  |

@@ -1,3 +1,4 @@
+import type { BaselineResult } from './baseline/types.ts';
 import type { SymbolTable } from './nuxt/symbols.ts';
 import type { Overrides } from './rules/overrides.ts';
 
@@ -13,7 +14,9 @@ export type RuleName =
   | 'shadowed-middleware'
   | 'shadowed-page'
   | 'shadowed-server-route'
-  | 'shadowed-auto-import';
+  | 'shadowed-auto-import'
+  | 'layer-server-route'
+  | 'layer-page';
 
 export type PresetName = 'layered' | 'stacked' | 'features';
 
@@ -45,15 +48,22 @@ export interface Layer {
   defaultImports?: boolean;
 }
 
-/** `layout` and `middleware`: a name in `definePageMeta()` or `setPageLayout()`. */
-export type ReferenceKind = 'auto-import' | 'component' | 'import' | 'layout' | 'middleware';
+/** `layout`, `middleware`: a name in `definePageMeta()`. `server-route`, `page`: a use by URL. */
+export type ReferenceKind =
+  | 'auto-import'
+  | 'component'
+  | 'import'
+  | 'layout'
+  | 'middleware'
+  | 'page'
+  | 'server-route';
 
 export interface Reference {
   file: string;
   line: number;
   column: number;
   kind: ReferenceKind;
-  /** Identifier, component name, import specifier, or layout or route middleware name. */
+  /** Identifier, component name, import specifier, layout or route middleware name, or URL path. */
   symbol: string;
 }
 
@@ -77,6 +87,10 @@ export interface Edge extends Reference {
    * rewrite each import.
    */
   sites?: { line: number; column: number }[];
+  /** `server-route` edges: the method of the call, or `null` when it is not fixed. */
+  method?: string | null;
+  /** URL edges: the other files of the layer that the URL reaches. A rule reports only all. */
+  otherFiles?: string[];
 }
 
 export type SuggestionAction = 'move' | 'allow' | 'expose' | 'leave';
@@ -187,27 +201,7 @@ export type ResolutionSource = 'registry' | 'types';
 /** `auto` reads the registry when the Nuxt module wrote one, and the `.d.ts` files otherwise. */
 export type SourceOption = ResolutionSource | 'auto';
 
-/**
- * A finding counts by rule, file, symbol and target layer, never by line. A `layer-cycle` finding
- * counts without its file.
- */
-export interface BaselineEntry {
-  rule: RuleName;
-  /** Relative to the project root. */
-  file: string;
-  symbol: string;
-  toLayer: string | null;
-  /** How often the key occurs; defaults to 1. */
-  count?: number;
-}
-
-export interface BaselineResult {
-  file: string;
-  /** Findings present in the baseline, left out of `findings`. */
-  suppressed: Finding[];
-  /** Entries that no longer occur and can be removed with `--update-baseline`. */
-  removable: BaselineEntry[];
-}
+export type { BaselineEntry, BaselineResult } from './baseline/types.ts';
 
 export interface UnreadFile {
   file: string;
@@ -286,6 +280,8 @@ export interface AnalyzeResult {
    * Only `findUnused` reads them.
    */
   typeEdges: Edge[];
+  /** Uses by URL, for `layer-server-route` and `layer-page` only. */
+  urlEdges: Edge[];
   /** Files with code that layerscope cannot read: their uses are missing from `edges`. */
   unreadFiles: UnreadFile[];
   /** Set when a baseline was applied; `findings` then holds only the new ones. */

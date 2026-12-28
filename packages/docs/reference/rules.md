@@ -122,8 +122,8 @@ These uses are not checked:
   `defineRouteRules()`.
 - Global middleware (`middleware/*.global.ts`). It runs on every route, so each page uses it with
   no reference in the code.
-- A use by URL, for example `navigateTo('/shop')` or `$fetch('/api/cart')` to a page or a server
-  route of another layer.
+- A use by URL. The [`layer-server-route`](#layer-server-route) and [`layer-page`](#layer-page)
+  rules check a part of these uses.
 
 In these cases, a layer can use a layer that it may not use, and no rule reports it.
 
@@ -222,6 +222,91 @@ The other suggestions are in the output of `layerscope check`.
 `check` and `fix` do not check the imports in test files, `nuxt.config.*`, the Nuxt `modules/` dir,
 files outside the layer source dirs, or files that match `ignore`. Update the imports of moved files
 in them by hand.
+
+## `layer-server-route`
+
+- Default: `warn`
+- Needs the [Nuxt module](../guide/nuxt-module)
+
+A file calls a server route of a layer that its own layer may not use. A route that the layer does
+not [`expose`](./config#expose) is reported too.
+
+```text
+layers/shop/app/components/Hidden.vue
+  2:24    warn   Server route "GET /api/orders" crosses from layer "shop" into "admin"  layer-server-route
+                 /api/orders → layers/admin/server/api/orders.get.ts
+                 allowed for "shop": shared
+                 suggestion: allow "shop" to use "server/api/orders.get.ts" from "admin" (adds 1 edge, clears 1 finding)
+```
+
+[`allow`](./config#allow), its `only` lists and `expose` apply as for `layer-boundary`. A glob
+matches the file of the route, for example `{ layer: 'admin', only: ['server/api/orders/**'] }`. A
+name in a list does not match a route. The suggestion is an `allow` entry, or an `expose` entry for
+a route that is not exposed. It never moves a route file.
+
+These calls are read:
+
+- `$fetch`, `$fetch.raw`, `useFetch` and `useLazyFetch`, in app, server and shared code.
+- `event.$fetch` (each call of a `$fetch` member) in files of the `server/` dir.
+
+Only the function of Nuxt counts. A local binding, an import from another module, and a `useFetch`
+that a layer defines itself are not it.
+
+These URLs are read:
+
+- A fixed string, and a function that returns one: `useFetch(() => '/api/orders')`.
+- A template literal where each `${}` is one full path segment: `/api/orders/${id}` matches
+  `/api/orders/:id` or a wildcard. It does not match a fixed segment.
+- The query and the hash are cut off.
+
+A full URL (`https://…`, `//…`), a relative path, a call with a `baseURL` or `$fetch` option,
+`/api/${a}-${b}` and every other expression are skipped. Write the URL without the `app.baseURL`
+of the app, as `$fetch` adds it.
+
+The method comes from a fixed `method` option, else it is `GET`. When the method is not fixed (a
+variable, a spread, or options in a variable), a path counts only when all its routes are in one
+layer.
+
+The route is matched as Nitro matches it: `/api/orders/latest` wins over `/api/orders/[id]`, and
+that wins over `[...slug]`. A route of a module, or of the `handlers` option of Nitro, takes its
+URL as in Nitro and gives no finding. The routers of Nitro 2 and Nitro 3 differ in two cases, and
+then nothing is reported: a wildcard that would take no segment, and a URL that only matches a
+param after a fixed segment on the way led nowhere. Route rules, proxies and server middleware are
+not read.
+
+These uses do not count for [`layer-cycle`](#layer-cycle), `graph`, `why` and `unused`, and
+`symbols` and `can_use` do not show them. Without
+the registry, or with a registry of an older release, the rule reports nothing and prints a note.
+
+## `layer-page`
+
+- Default: `off`
+- Needs the [Nuxt module](../guide/nuxt-module)
+
+A file links to a page of a layer that its own layer may not use, or that the layer does not
+`expose`. It is off by default, because a menu links to every layer on purpose.
+
+```text
+layers/shop/app/components/Hidden.vue
+  5:21    warn   Page "/admin" crosses from layer "shop" into "root"  layer-page
+                 /admin → app/pages/admin.vue
+```
+
+These uses are read in app and shared code: `navigateTo()`, also in a template, and `to` or `href`
+of `<NuxtLink>`. The URLs are read as for [`layer-server-route`](#layer-server-route). The pages
+are the ones that Nuxt has after its `pages:extend` and `pages:resolved` hooks, with nested routes
+and aliases. A route object such as `{ path: '/admin' }` or `{ name: 'admin' }` is not read. A
+catch-all page takes every path that no other page takes, also the path of a file in `public/`.
+
+`allow`, `expose`, the suggestion, the registry and the other rules work as for
+`layer-server-route`.
+
+### Uses by URL that are not checked
+
+- A custom wrapper, such as `useApi('/orders')` or `$fetch.create()`.
+- `router.push()` and `router.replace()`.
+- `<a href>`.
+- A URL that is not fixed, as listed above.
 
 ## `layer-cycle`
 

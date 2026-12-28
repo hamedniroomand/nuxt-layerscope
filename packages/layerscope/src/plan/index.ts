@@ -23,7 +23,8 @@ function uncertain(
   'blindSpots' | 'unresolved' | 'dynamicComponentFiles' | 'globalComponents' | 'noNamedUses'
 > {
   return {
-    blindSpots: findBlindSpots(result),
+    // `outside-root` says what `unused` does not list. The uses in those layers are read.
+    blindSpots: findBlindSpots(result).filter(spot => spot.kind !== 'outside-root'),
     unresolved: result.findings
       .filter(finding => finding.rule === 'unresolved-reference' && moved.has(finding.file))
       .map(({ file, line, symbol }) => ({ file, line, symbol })),
@@ -48,9 +49,9 @@ export function planLayer(result: AnalyzeResult, target: Layer, files: string[])
     layer: { name: target.name, path: `layers/${target.name}` },
     files: placements.map(({ from, to, byHand }) => ({ from, to, byHand })),
     ...crossingsOf(uses, moves, target.name, order),
-    takeToo: takeToo([...moved], allUses(uses), result, target),
+    takeToo: takeToo([...moved], [...allUses(uses), ...uses.split], result, target),
     imports: planImports(allUses(uses), placements, result, target),
-    ...planConfig({ result, target, before: result.edges, after: afterAll(uses.checked, moves) }),
+    ...planConfig({ result, target, before: uses.found, after: afterAll(uses.checked, moves) }),
     conflicts: nameConflicts(placements, result, target),
     ...uncertain(result, moved),
   };

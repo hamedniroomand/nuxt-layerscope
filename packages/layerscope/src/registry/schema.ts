@@ -61,6 +61,27 @@ export interface ShadowedPage extends ShadowedFile {
   routes: string[];
 }
 
+/** A server route that Nitro uses. */
+export interface RegistryServerRoute {
+  /** The route as Nitro has it, such as `/api/orders/:id`. */
+  route: string;
+  /** Missing when the route answers each method. */
+  method?: string;
+  /**
+   * The route file that the scan of Nitro found. Missing for a route of the `handlers` option or of
+   * a module: such a route takes a URL, but no rule reports its use.
+   */
+  file?: string;
+}
+
+/** A path of a page of the app. */
+export interface RegistryPage {
+  /** The full path as the router of Vue has it, such as `/shop/:id()`. */
+  path: string;
+  /** Missing for a route with no page file. */
+  file?: string;
+}
+
 export interface RegistryComponentDir {
   path: string;
   /** Glob Nuxt scans the dir with, relative to `path`. */
@@ -122,6 +143,10 @@ export interface Registry {
   layouts: NamedFile[];
   /** The named route middleware that Nuxt uses. A page cannot use global middleware by its name. */
   middleware: NamedFile[];
+  /** The server routes of Nitro, for `layer-server-route`. Older releases wrote none. */
+  serverRoutes?: RegistryServerRoute[];
+  /** The paths of the pages of the app, for `layer-page`. Older releases wrote none. */
+  pages?: RegistryPage[];
   /** The `layerscope` key of `nuxt.config`, when it sets layers or rules. Added in 0.1.0. */
   config?: ProjectConfig;
 }

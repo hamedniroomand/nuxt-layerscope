@@ -3,7 +3,8 @@ exit 1
   "version": 1,
   "source": "types",
   "notes": [
-    "The shadowed-* rules need the registry of the Nuxt module, and this run has no registry, so these rules reported nothing. If \"nuxt-layerscope\" is not in \"modules\" in nuxt.config, add it. Then run \"nuxi prepare\"."
+    "The shadowed-* rules need the registry of the Nuxt module, and this run has no registry, so these rules reported nothing. If \"nuxt-layerscope\" is not in \"modules\" in nuxt.config, add it. Then run \"nuxi prepare\".",
+    "layer-server-route reported nothing: this rule needs data that only the registry of this nuxt-layerscope release has. If \"nuxt-layerscope\" is not in \"modules\" in nuxt.config, add it. Then run \"nuxi prepare\"."
   ],
   "layers": [
     {

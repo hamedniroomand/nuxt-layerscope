@@ -139,5 +139,8 @@ The rules look at the edges and the registry:
   [`shadowed-server-route`](../reference/rules#shadowed-server-route) and
   [`shadowed-auto-import`](../reference/rules#shadowed-auto-import) report overridden layouts,
   route middleware, pages, server routes and auto-imports.
+- [`layer-server-route`](../reference/rules#layer-server-route) and
+  [`layer-page`](../reference/rules#layer-page) report a server route or a page of another layer
+  that code uses by URL.
 
 Findings are sorted by file, line, column, rule and symbol, so reports are deterministic.

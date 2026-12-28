@@ -85,7 +85,7 @@ type NuxtApp = Nuxt['apps'][string];
 type NuxtPage = NonNullable<NuxtApp['pages']>[number];
 
 /** The full path of a route: a child path without a leading `/` is relative to its parent. */
-function joinRoute(parent: string, path: string): string {
+export function joinRoute(parent: string, path: string): string {
   if (path.startsWith('/')) {
     return path;
   }

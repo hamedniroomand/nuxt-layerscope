@@ -4,8 +4,11 @@ import { isReferenceIdentifier, walk } from 'oxc-walker';
 
 import { fixedPath, importedName, reexportedName, requiredNames, stringLiteral } from './ast.ts';
 import { recordComponentCall, recordJsxTag } from './component-calls.ts';
+import { recordJsxLink } from './jsx-links.ts';
+import { isNuxtFunction } from './nuxt-function.ts';
 import { recordPageNames } from './page-names.ts';
 import type { FileScan, ImportRef, OffsetMapper, Unread } from './types.ts';
+import { urlCall } from './url-calls.ts';
 
 export interface VisitContext {
   scan: FileScan;
@@ -244,6 +247,10 @@ export const scriptVisitors: Partial<Record<Node['type'], Visitor>> = {
       });
       return;
     }
+    const use = urlCall(node, mapOffset(node.start), name => isNuxtFunction(name, ctx.tracker));
+    if (use !== null) {
+      scan.urlUses.push(use);
+    }
     if (node.callee.type !== 'Identifier') {
       return;
     }
@@ -269,6 +276,7 @@ export const scriptVisitors: Partial<Record<Node['type'], Visitor>> = {
   },
   JSXOpeningElement(node, _parent, ctx) {
     recordJsxTag(node, ctx);
+    recordJsxLink(node, ctx);
   },
   Identifier(node, parent, { scan, tracker, mapOffset }) {
     if (

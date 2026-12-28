@@ -21,6 +21,7 @@ export function emptyResult(rootDir: string, notes: string[]): AnalyzeResult {
     nuxtContent: false,
     extraEdges: [],
     typeEdges: [],
+    urlEdges: [],
     unreadFiles: [],
   };
 }

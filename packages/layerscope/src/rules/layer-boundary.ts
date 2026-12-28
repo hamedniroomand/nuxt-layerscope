@@ -9,9 +9,14 @@ const KIND_LABELS = {
   import: 'Import',
   layout: 'Layout',
   middleware: 'Middleware',
+  page: 'Page',
 } as const;
 
 export function describeEdge(edge: Edge): string {
+  if (edge.kind === 'server-route') {
+    const method = edge.method === null || edge.method === undefined ? '' : `${edge.method} `;
+    return `Server route "${method}${edge.symbol}"`;
+  }
   if (edge.kind === 'component') {
     return `Component <${edge.symbol}>`;
   }

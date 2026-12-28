@@ -337,6 +337,10 @@ module records them on `nuxi prepare`, `dev` and `build`; use one place or the o
   route middleware that a file names in `definePageMeta()` or `setPageLayout()`.
 - `layer-cycle` (off by default): layers depend on each other in a loop. The finding names the
   whole chain. Turn it on once a baseline holds the cycles you have today.
+- `layer-server-route` (warning): a file calls a server route of a layer that it may not use, with
+  `$fetch`, `useFetch`, `useLazyFetch` or `event.$fetch`. Needs the module.
+- `layer-page` (off by default): a file links to a page of such a layer, with `navigateTo` or
+  `<NuxtLink>`. Needs the module.
 - `unresolved-reference`: something could not be resolved, so layerscope will not call it safe.
   Examples are an identifier that is neither a local binding, a known global nor an auto-import;
   a component that Nuxt does not have; an import path that does not exist; or

@@ -1,3 +1,4 @@
+import { ruleSeverity } from '#src/config/rules.ts';
 import { createOwnerLookup } from '#src/nuxt/owner.ts';
 import { componentName, namesOf } from '#src/rules/exposure.ts';
 import { afterMoves } from '#src/suggest/plan.ts';
@@ -12,6 +13,25 @@ export interface ProjectUses {
   checked: Edge[];
   /** Uses that only `unused` sees: `nuxt.config`, modules, `typeof x`. */
   unchecked: Edge[];
+  /** The checked uses as the analysis found them, in the same order. */
+  found: Edge[];
+  /**
+   * Uses by URL that reach a file that moves and a file that stays. After the move the URL reaches
+   * two layers, so no rule sees it. Only "take these too" reads them.
+   */
+  split: Edge[];
+}
+
+/** Whether the files that a use by URL reaches do not move together. */
+function isSplit({ to, otherFiles, winner }: Edge, moved: Set<string>): boolean {
+  if (otherFiles === undefined) {
+    return false;
+  }
+  // With an override, the other winners are not known.
+  return (
+    (winner !== undefined && moved.has(winner)) ||
+    new Set([to ?? '', ...otherFiles].map(file => moved.has(file))).size > 1
+  );
 }
 
 /**
@@ -30,13 +50,24 @@ export function projectUses(result: AnalyzeResult, moved: Set<string>): ProjectU
         ? { ...use, to: winner, toLayer: ownerOf(winner)?.name ?? null }
         : edge;
     });
+  const together = result.urlEdges.filter(edge => !isSplit(edge, moved));
+  const isChecked = (edge: Edge): boolean =>
+    ruleSeverity(result.config, edge.kind === 'page' ? 'layer-page' : 'layer-server-route') !==
+    'off';
+  const found = [...result.edges, ...together.filter(edge => isChecked(edge))];
+  const unread = together.filter(edge => !isChecked(edge));
   return {
-    checked: onWinner(result.edges),
-    unchecked: onWinner([...result.extraEdges, ...result.typeEdges]),
+    found,
+    checked: onWinner(found),
+    unchecked: onWinner([...result.extraEdges, ...result.typeEdges, ...unread]),
+    split: result.urlEdges.filter(edge => isSplit(edge, moved)),
   };
 }
 
-export function allUses({ checked, unchecked }: ProjectUses): Edge[] {
+export function allUses({
+  checked,
+  unchecked,
+}: Pick<ProjectUses, 'checked' | 'unchecked'>): Edge[] {
   return [...checked, ...unchecked];
 }
 
@@ -53,6 +84,9 @@ function places(edge: Edge): number {
 function labels(edge: Edge): string[] {
   if (edge.kind === 'component') {
     return [componentName(edge.symbol)];
+  }
+  if (edge.kind === 'server-route') {
+    return [`${edge.method ?? ''} ${edge.symbol}`.trim()];
   }
   const names = namesOf(edge);
   return names.length > 0 ? names : [edge.symbol];

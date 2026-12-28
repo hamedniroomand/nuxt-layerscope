@@ -67,6 +67,7 @@ export function makeResult(overrides: Partial<AnalyzeResult> = {}): AnalyzeResul
     nuxtContent: false,
     extraEdges: [],
     typeEdges: [],
+    urlEdges: [],
     unreadFiles: [],
     ...overrides,
   };
