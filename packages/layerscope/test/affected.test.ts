@@ -140,6 +140,12 @@ describe('layerscope affected, changes of the whole app', () => {
     expect(sorted(await names(project.root))).toEqual(ALL);
   });
 
+  it('lists every layer for the router options', async () => {
+    project.write('layers/blog/app/router.options.ts', 'export default {};\n');
+    project.prepare();
+    expect(sorted(await names(project.root))).toEqual(ALL);
+  });
+
   it('counts a file of the project that no layer owns for root', async () => {
     project.write('README.md', 'x\n');
     expect(await report(project.root)).toEqual({ changed: ['root'], via: { root: null } });

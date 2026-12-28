@@ -28,10 +28,13 @@ export interface Name {
   path?: string;
 }
 
-const COMPONENT = /\.(?:vue|jsx|tsx|js|ts|mjs|mts)$/u;
+/** The `extensions` of Nuxt 4. Nuxt 3 has fewer. */
+const COMPONENT = /\.(?:vue|[jt]sx|[cm]?[jt]s)$/u;
 const SUFFIX = /(?:\.(?:client|server|global|island))+$/u;
-/** Files that wrap or set up every page of the app. */
-const APP_FILE = /^(?:app\.vue|error\.vue|spa-loading-template\.html|app\/router\.options\.\w+)$/u;
+/** Components that wrap every page of the app, by the names and the extensions that Nuxt looks for. */
+const APP_COMPONENT = /^(?:[Aa]pp(?:\.root)?|error)\.(?:vue|[jt]sx|[cm]?[jt]s)$/u;
+/** Files that set up every page. Nuxt 4 reads them from the source dir, Nuxt 3 from `app/` in it. */
+const APP_FILE = /^(?:app\/)?(?:spa-loading-template\.html|router\.options\.\w+)$/u;
 
 /** `api/cart/index.get.ts` and `api/cart.ts` are one route; `[id]` and `[slug]` are one param. */
 function routePath(inside: string): string {
@@ -119,6 +122,7 @@ export function isAppWide(file: string, layer: Layer): boolean {
   }
   const name = pathName(file, layer);
   return (
+    APP_COMPONENT.test(found.inside) ||
     APP_FILE.test(found.inside) ||
     (name?.kind === 'layout' && name.name === 'Default') ||
     (name?.kind === 'middleware' && /\.global\.\w+$/u.test(found.inside))
