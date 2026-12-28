@@ -79,14 +79,18 @@ describe('layerscope layers', () => {
 
   it('knows package and remote layers, and counts the files that a layer overrides', async () => {
     const list = await json(MATRIX_ROOT);
-    expect(list.layers.map(layer => [layer.name, layer.from, layer.replaces])).toEqual([
-      ['root', 'project', 6],
-      ['theme', 'layers/', 1],
-      ['shop', 'layers/', 0],
-      ['base', 'layers/', 1],
-      ['npm', 'package', 0],
-      ['remote', 'remote', 0],
-    ]);
+    const rows = new Map(list.layers.map(layer => [layer.name, [layer.from, layer.replaces]]));
+    // Nuxt 4.0 and later 4.x order `layers/*` differently, so only the set is stable.
+    expect(rows).toEqual(
+      new Map([
+        ['root', ['project', 6]],
+        ['theme', ['layers/', 1]],
+        ['shop', ['layers/', 0]],
+        ['base', ['layers/', 1]],
+        ['npm', ['package', 0]],
+        ['remote', ['remote', 0]],
+      ]),
+    );
   });
 });
 
