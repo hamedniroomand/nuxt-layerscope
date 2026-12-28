@@ -12,7 +12,9 @@ describe('isAppWide', () => {
     'app.vue',
     'App.vue',
     'app.tsx',
+    'app.mts',
     'error.vue',
+    'error.cjs',
     // Nuxt 4 reads these two from the source dir, Nuxt 3 from `app/` in it.
     'router.options.ts',
     'app/router.options.ts',
@@ -20,6 +22,7 @@ describe('isAppWide', () => {
     'app/spa-loading-template.html',
     'layouts/default.vue',
     'middleware/auth.global.ts',
+    'middleware/auth.global.cts',
   ])('is true for %s', file => {
     expect(wide(file)).toBe(true);
   });

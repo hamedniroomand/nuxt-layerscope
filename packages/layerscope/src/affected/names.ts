@@ -28,10 +28,11 @@ export interface Name {
   path?: string;
 }
 
-const COMPONENT = /\.(?:vue|jsx|tsx|js|ts|mjs|mts)$/u;
+/** The `extensions` of Nuxt 4. Nuxt 3 has fewer. */
+const COMPONENT = /\.(?:vue|[jt]sx|[cm]?[jt]s)$/u;
 const SUFFIX = /(?:\.(?:client|server|global|island))+$/u;
 /** Components that wrap every page of the app, by the names and the extensions that Nuxt looks for. */
-const APP_COMPONENT = /^(?:[Aa]pp(?:\.root)?|error)\.(?:vue|jsx|tsx|js|ts|mjs)$/u;
+const APP_COMPONENT = /^(?:[Aa]pp(?:\.root)?|error)\.(?:vue|[jt]sx|[cm]?[jt]s)$/u;
 /** Files that set up every page. Nuxt 4 reads them from the source dir, Nuxt 3 from `app/` in it. */
 const APP_FILE = /^(?:app\/)?(?:spa-loading-template\.html|router\.options\.\w+)$/u;
 
