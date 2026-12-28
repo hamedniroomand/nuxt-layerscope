@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.1
+
+### Patch Changes
+
+- [#309](https://github.com/hamedniroomand/nuxt-layerscope/pull/309) [`39a5eb5`](https://github.com/hamedniroomand/nuxt-layerscope/commit/39a5eb59f996074a2ba431d5d6817b7b91cf787d) - Preserve CLI exit codes when the output reader closes early, and stop watch and MCP sessions at their next write after the output pipe closes.
+
 ## 0.14.0
 
 ### Minor Changes
