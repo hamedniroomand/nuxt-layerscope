@@ -8,7 +8,7 @@ import { yieldTurn } from '#src/utils/yield.ts';
 import { compareByPosition } from './compare.ts';
 import { cycleFindings } from './layer-cycle.ts';
 import { edgeFindings } from './layer-rules.ts';
-import { shadowedFileFindings, shadowedFindings } from './shadowed.ts';
+import { overrideNotes, shadowedFileFindings, shadowedFindings } from './shadowed.ts';
 
 export { replacedFileCounts } from './shadowed.ts';
 
@@ -25,6 +25,8 @@ export interface RuleInput {
   suggest?: boolean;
   /** Layers whose `allow` a preset filled. */
   presetLayers?: string[];
+  /** Off for a run on some files: a note on an `overrides` entry needs a full check. */
+  full?: boolean;
 }
 
 /** Every rule's findings in report order, and notes on rules that could not run. */
@@ -35,6 +37,9 @@ export async function runRules(
   const notes: string[] = [];
   if (registry === null && REGISTRY_ONLY_RULES.some(rule => ruleSeverity(config, rule) !== 'off')) {
     notes.push(SHADOWED_NEEDS_REGISTRY);
+  }
+  if (registry !== null && input.full !== false) {
+    notes.push(...overrideNotes(config, registry, input.ownerOf));
   }
   const found = [
     ...input.unresolved,

@@ -71,6 +71,15 @@ function group<T>(items: T[], keyOf: (item: T) => string | null): Map<string, T[
   return groups;
 }
 
+/** A use of an accepted override is also a use of the winner: Nuxt runs that file. */
+function usesByFile(edges: Edge[]): Map<string, Edge[]> {
+  const uses = group(edges, edge => edge.to);
+  for (const [file, moved] of group(edges, edge => edge.winner ?? null)) {
+    uses.set(file, [...(uses.get(file) ?? []), ...moved]);
+  }
+  return uses;
+}
+
 function count<T>(items: T[], keyOf: (item: T) => string | null): Map<string, number> {
   const counts = new Map<string, number>();
   for (const item of items) {
@@ -132,7 +141,7 @@ export function createContext(
     edges,
     presetLayers: new Set(presetLayers),
     seen,
-    usesOf: group(edges, edge => edge.to),
+    usesOf: usesByFile(edges),
     edgesFrom: group(edges, edge => edge.file),
     edgeAt: new Map(edges.map(edge => [edgeKey(edge), edge])),
     claimed: new Map(),

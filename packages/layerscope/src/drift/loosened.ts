@@ -6,7 +6,10 @@ export type LoosenedValue = string | string[] | AllowEntry | AllowEntry[] | null
 
 /** One way in which the config is looser than at the base. */
 export interface Loosened {
-  /** `allow`, `expose`, `rules.<rule>`, `globals`, `ignore` or `typeImports`. */
+  /**
+   * `allow`, `expose`, `overrides`, `overridable`, `rules.<rule>`, `globals`, `ignore` or
+   * `typeImports`.
+   */
   key: string;
   /** `null` for a key of the whole project. */
   layer: string | null;
@@ -80,8 +83,34 @@ function exposeChanges({ layer, before, now }: LayerPair): Loosened[] {
   return newItems(expose, now.expose).map(to => ({ key: 'expose', layer, from: null, to }));
 }
 
+function added(key: string, layer: string, before: string[], now: string[]): Loosened[] {
+  return newItems(before, now).map(to => ({ key, layer, from: null, to }));
+}
+
+/** Without the key, nothing is accepted by the layer that replaces, so a lost list is stricter. */
+function overridesChanges({ layer, before, now }: LayerPair): Loosened[] {
+  return added('overrides', layer, before.overrides ?? [], now.overrides ?? []);
+}
+
+/**
+ * A new entry accepts its files with no `overrides`, also in a new list. Without the key,
+ * `overrides` of the other layer decides again, so a lost list is looser too.
+ */
+function overridableChanges({ layer, before, now }: LayerPair): Loosened[] {
+  const { overridable } = before;
+  if (overridable !== undefined && now.overridable === undefined) {
+    return [lostList('overridable', layer, overridable)];
+  }
+  return added('overridable', layer, overridable ?? [], now.overridable ?? []);
+}
+
 // One function for each list key of a layer.
-const LAYER_CHECKS: ((pair: LayerPair) => Loosened[])[] = [allowChanges, exposeChanges];
+const LAYER_CHECKS: ((pair: LayerPair) => Loosened[])[] = [
+  allowChanges,
+  exposeChanges,
+  overridesChanges,
+  overridableChanges,
+];
 
 const STRICTNESS: Record<Severity, number> = { off: 0, warn: 1, error: 2 };
 
@@ -98,14 +127,14 @@ function ruleChanges(before: LayerscopeConfig, now: LayerscopeConfig): Loosened[
 }
 
 function projectChanges(before: LayerscopeConfig, now: LayerscopeConfig): Loosened[] {
-  const added = (['globals', 'ignore'] as const).flatMap(key =>
+  const lists = (['globals', 'ignore'] as const).flatMap(key =>
     newItems(before[key] ?? [], now[key] ?? []).map(to => ({ key, layer: null, from: null, to })),
   );
   const types =
     (before.typeImports ?? 'check') === 'check' && now.typeImports === 'ignore'
       ? [{ key: 'typeImports', layer: null, from: 'check', to: 'ignore' }]
       : [];
-  return [...added, ...types];
+  return [...lists, ...types];
 }
 
 /**

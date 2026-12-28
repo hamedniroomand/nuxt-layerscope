@@ -18,7 +18,9 @@ function cells(row: SymbolRow): string[] {
     row.layer,
     ...(row.status === undefined ? [] : [row.status]),
     plural(row.uses, 'use'),
-    row.files.join(', '),
+    row.winners === undefined
+      ? row.files.join(', ')
+      : `${row.files.join(', ')} (Nuxt runs ${row.winners.join(', ')})`,
   ].map(cell => printable(cell));
 }
 

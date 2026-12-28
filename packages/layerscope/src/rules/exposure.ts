@@ -22,7 +22,7 @@ export function componentName(name: string): string {
 }
 
 /** The name an edge is known by: `#imports:useCart` is `useCart`. */
-export function edgeName(edge: Edge): string {
+export function edgeName(edge: Pick<Edge, 'symbol'>): string {
   const match = /^#(?:imports|components):(.+)$/u.exec(edge.symbol);
   return match === null ? edge.symbol : match[1];
 }

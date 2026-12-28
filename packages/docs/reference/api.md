@@ -59,6 +59,15 @@ interface AnalyzeResult {
    * layouts and the named route middleware.
    */
   symbols: SymbolTable;
+  /**
+   * The new target of a use that wins an accepted override (`overrides`, `overridable`), or `null`.
+   * `edges` already have it: it is for a caller that makes a use from `symbols`.
+   */
+  redirect?: (use: Pick<Edge, 'kind' | 'symbol' | 'fromLayer' | 'to' | 'toLayer'>) => {
+    to: string;
+    toLayer: string;
+    winner: string;
+  } | null;
   /** The edges of the extra files, with `extraFiles`. Only `findUnused` reads them. */
   extraEdges: Edge[];
   /**
@@ -89,7 +98,9 @@ interface AnalyzeResult {
 }
 ```
 
-All paths are absolute. `Layer`, `Edge`, `Finding` and the other types are exported from both
+All paths are absolute. When an edge counts for a file that an
+[accepted override](./config#overrides-and-overridable) replaces, `to` and `toLayer` are of the
+replaced file, and `winner` is the file that Nuxt uses. `Layer`, `Edge`, `Finding` and the other types are exported from both
 entries:
 
 ```ts

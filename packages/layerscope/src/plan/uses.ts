@@ -1,3 +1,4 @@
+import { createOwnerLookup } from '#src/nuxt/owner.ts';
 import { componentName, namesOf } from '#src/rules/exposure.ts';
 import { afterMoves } from '#src/suggest/plan.ts';
 import type { Moved } from '#src/suggest/plan.ts';
@@ -13,9 +14,26 @@ export interface ProjectUses {
   unchecked: Edge[];
 }
 
-/** Every use of one file by another. A new kind of use (such as by URL) is added here. */
-export function projectUses(result: AnalyzeResult): ProjectUses {
-  return { checked: result.edges, unchecked: [...result.extraEdges, ...result.typeEdges] };
+/**
+ * Every use of one file by another. A new kind of use (such as by URL) is added here.
+ *
+ * A use of an accepted override counts for the replaced file, because of the `overrides` of the
+ * layer that wins. When the winner moves, that layer is another one, so the use counts for the
+ * winner again.
+ */
+export function projectUses(result: AnalyzeResult, moved: Set<string>): ProjectUses {
+  const ownerOf = createOwnerLookup(result.layers);
+  const onWinner = (edges: Edge[]): Edge[] =>
+    edges.map(edge => {
+      const { winner, ...use } = edge;
+      return winner !== undefined && moved.has(winner)
+        ? { ...use, to: winner, toLayer: ownerOf(winner)?.name ?? null }
+        : edge;
+    });
+  return {
+    checked: onWinner(result.edges),
+    unchecked: onWinner([...result.extraEdges, ...result.typeEdges]),
+  };
 }
 
 export function allUses({ checked, unchecked }: ProjectUses): Edge[] {

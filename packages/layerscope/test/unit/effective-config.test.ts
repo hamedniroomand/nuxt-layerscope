@@ -40,6 +40,13 @@ describe('effectiveConfig', () => {
     const invalid = { rules: { 'no-such-rule': 'error' } } as unknown as LayerscopeConfig;
     expect(() => effectiveConfig({}, invalid)).toThrow('nuxt.config (layerscope): unknown rule');
   });
+
+  it('validates the override keys of nuxt.config', () => {
+    const invalid = { layers: { web: { overrides: [''] } } };
+    expect(() => effectiveConfig({}, invalid)).toThrow(
+      'nuxt.config (layerscope): layers.web.overrides must not hold an empty entry',
+    );
+  });
 });
 
 describe('typeImports in the config', () => {

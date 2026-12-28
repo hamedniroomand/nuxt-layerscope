@@ -1,5 +1,6 @@
 import type { OwnerLookup } from '#src/nuxt/owner.ts';
 import type { SymbolTarget } from '#src/nuxt/symbols.ts';
+import type { Overrides } from '#src/rules/overrides.ts';
 import type { FileScan, ImportRef, Named } from '#src/scan/types.ts';
 import type {
   Context,
@@ -15,7 +16,7 @@ import { lineColumn } from '#src/utils/position.ts';
 
 import { CONTEXTS, contextOf } from './files.ts';
 import type { ImportEnv, ImportOutcome, ImportTarget } from './import-refs.ts';
-import { edgeTarget, isIgnored, lookupAutoImports, outcomesOf } from './import-refs.ts';
+import { edgeTarget, isIgnored, locateUse, lookupAutoImports, outcomesOf } from './import-refs.ts';
 import { pageNameUses } from './page-names.ts';
 import { GLOBALS_HINT, unresolvedName } from './unresolved-messages.ts';
 
@@ -24,6 +25,7 @@ const RENDER_FILE = /\.(?:vue|jsx|tsx)$/u;
 
 export interface AnalysisEnv extends ImportEnv {
   ownerOf: OwnerLookup;
+  overrides: Overrides;
   identifiers: Set<string>;
   components: Set<string>;
   typeImports: TypeImports;
@@ -241,19 +243,19 @@ export class FileAnalysis {
     type = false,
   ): void {
     const edges = type ? this.typeEdges : this.edges;
-    // Ownership first: a layer installed from npm owns its files under node_modules.
-    const toLayer = target.to === null ? null : this.env.ownerOf(target.to);
-    const isPackage = toLayer === null && target.external !== null;
-    const to = isPackage ? null : target.to;
-    const external = toLayer === null ? (target.external ?? 'unknown') : null;
+    const use = { kind, symbol, fromLayer: this.layer.name };
+    const used = locateUse(this.env, use, target);
+    const { to, external, winner } = used;
     // A name can be two symbols (in two contexts); each target has its own edge.
-    if (!this.firstSeen(`${type ? 'type\0' : ''}${kind}\0${symbol}\0${to ?? external}`)) {
+    const key = `${kind}\0${symbol}\0${to ?? external}\0${winner ?? ''}`;
+    if (!this.firstSeen(`${type ? 'type\0' : ''}${key}`)) {
       // A second import of the same file adds its names to the edge that stands for both.
       const known = edges.find(
         edge =>
           edge.kind === kind &&
           edge.symbol === symbol &&
           edge.to === to &&
+          edge.winner === winner &&
           edge.external === external,
       );
       if (known?.names !== undefined && names !== undefined) {
@@ -268,9 +270,7 @@ export class FileAnalysis {
     edges.push({
       ...this.reference(kind, symbol, offset),
       fromLayer: this.layer.name,
-      to,
-      toLayer: toLayer?.name ?? null,
-      external,
+      ...used,
       ...(names === undefined ? {} : { names }),
     });
   }

@@ -40,9 +40,9 @@ function row(item: Loosened): [string, string] {
   if (key === 'allow') {
     return [key, allowText(item)];
   }
-  if (key === 'expose') {
+  if (key === 'expose' || key === 'overrides' || key === 'overridable') {
     const text =
-      to === null ? `${layer}: no "expose" list, was [${listText(from)}]` : `${layer} → ${is}`;
+      to === null ? `${layer}: no "${key}" list, was [${listText(from)}]` : `${layer} → ${is}`;
     return [key, text];
   }
   if (key.startsWith('rules.')) {

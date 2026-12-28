@@ -6,9 +6,12 @@ import { placer } from './place.ts';
 
 function usersByFile(edges: Edge[]): Map<string, Set<string>> {
   const users = new Map<string, Set<string>>();
-  for (const { file, to } of edges) {
-    if (to !== null && to !== file) {
-      users.set(to, (users.get(to) ?? new Set()).add(file));
+  for (const { file, to, winner } of edges) {
+    // Nuxt runs the winner of an accepted override, so the use is a use of both files.
+    for (const used of [to, winner ?? null]) {
+      if (used !== null && used !== file) {
+        users.set(used, (users.get(used) ?? new Set()).add(file));
+      }
     }
   }
   return users;

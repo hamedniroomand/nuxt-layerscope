@@ -128,7 +128,9 @@ These uses are not checked:
 In these cases, a layer can use a layer that it may not use, and no rule reports it.
 
 To fix a finding, either move the symbol to a layer both may use (often `shared`), or allow the
-dependency if it is intended.
+dependency if it is intended. A use of a name that another layer overrides on purpose counts for
+the replaced layer when the override is
+[declared](./config#overrides-and-overridable).
 
 ### Suggestions
 
@@ -319,8 +321,9 @@ node_modules/@acme/ui-layer/app/components/BaseCard.vue
 ```
 
 Overriding a component is a supported way to customize a layer, but an accidental override (two
-teams picking the same name) silently changes what every other layer renders. Once an override
-is intended, accept it with a [baseline](../guide/baseline) or turn the rule off.
+teams picking the same name) silently changes what every other layer renders. When an override
+is intended, declare it with [`overrides` or `overridable`](./config#overrides-and-overridable).
+It is then no finding, and a use of the name counts for the replaced layer.
 
 Only components owned by a layer are reported; a project component that replaces a library
 component is not. With the `.d.ts` fallback Nuxt lists only the winning component, so the rule
@@ -344,8 +347,8 @@ layers/base/app/layouts/default.vue
                  default → app/layouts/default.vue
 ```
 
-An override is often on purpose. Once it is on purpose, accept it with a
-[baseline](../guide/baseline) or turn the rule off.
+An override is often on purpose. When it is, declare it with
+[`overrides` or `overridable`](./config#overrides-and-overridable).
 
 Limits:
 
@@ -373,8 +376,8 @@ layers/base/app/middleware/auth.ts
                  auth → app/middleware/auth.ts
 ```
 
-An override is often on purpose. Once it is on purpose, accept it with a
-[baseline](../guide/baseline) or turn the rule off.
+An override is often on purpose. When it is, declare it with
+[`overrides` or `overridable`](./config#overrides-and-overridable).
 
 Limits:
 
@@ -408,8 +411,8 @@ The name of a page is the path of its file in the pages dir, without the extensi
 names the route only when the file that Nuxt uses gives exactly one route. The route is the route
 of that file, not of the reported file.
 
-An override is often on purpose. Once it is on purpose, accept it with a
-[baseline](../guide/baseline) or turn the rule off.
+An override is often on purpose. When it is, declare it with
+[`overrides` or `overridable`](./config#overrides-and-overridable).
 
 Limits:
 
@@ -447,8 +450,8 @@ name has one (`hello.get.ts`), and ends with the env when the file name has one 
 gives `/api/hello (dev)`). Nitro keeps one file for each route, method and env. It drops the other
 files with no message.
 
-An override is often on purpose. Once it is on purpose, accept it with a
-[baseline](../guide/baseline) or turn the rule off.
+An override is often on purpose. When it is, declare it with
+[`overrides` or `overridable`](./config#overrides-and-overridable).
 
 Limits:
 
@@ -490,8 +493,8 @@ layers/base/server/utils/db.ts
                  useDb → server/utils/db.ts
 ```
 
-An override is often on purpose. Once it is on purpose, accept it with a
-[baseline](../guide/baseline) or turn the rule off.
+An override is often on purpose. When it is, declare it with
+[`overrides` or `overridable`](./config#overrides-and-overridable).
 
 In the app, Nuxt uses the auto-import with the highest priority. A file in the source dir of a
 layer gets the priority of its layer, so the higher layer wins. A file outside every source dir, for

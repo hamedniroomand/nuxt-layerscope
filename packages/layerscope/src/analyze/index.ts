@@ -108,6 +108,7 @@ export async function analyze(options: AnalyzeOptions = {}): Promise<AnalyzeResu
     // The suggestions come after the baseline, so they count the findings that `check` shows.
     suggest: false,
     presetLayers,
+    full: plan.scope === undefined,
   });
   const { findings, notes } = applyScope(plan, ran, collected.size);
   const result: AnalyzeResult = {
@@ -120,6 +121,7 @@ export async function analyze(options: AnalyzeOptions = {}): Promise<AnalyzeResu
     findings,
     notes: [...environment.notes, ...notes],
     symbols: env.table,
+    redirect: env.overrides.redirect,
     ...(registry === null ? {} : { replacedFiles: replacedFileCounts(registry, env.ownerOf) }),
     presetLayers,
     declaredConfig,

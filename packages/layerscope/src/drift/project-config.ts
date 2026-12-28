@@ -21,6 +21,8 @@ function ruleOn(base: LayerRule, now: LayerRule, names: Set<string>): LayerRule 
   const rule = {
     allow: base.allow?.filter(entry => names.has(entryLayer(entry))),
     expose: base.expose,
+    overrides: base.overrides,
+    overridable: base.overridable,
     path: now.path,
     source: now.source,
   };

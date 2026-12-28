@@ -105,17 +105,22 @@ export interface SymbolCheck {
   allowed: boolean;
 }
 
+export interface SymbolAccess extends SymbolCheck {
+  /** The use of each file of the symbol. */
+  edges: Edge[];
+}
+
 /** What the rules of `check` say about a use of the symbol from `from`. */
 export function checkSymbol(
   name: string,
   { kind, targets }: Found,
   from: From,
   result: AnalyzeResult,
-): SymbolCheck {
+): SymbolAccess {
   const ownerOf = createOwnerLookup(result.layers);
   const checks = targets.map(target => {
     const owner = target.file === null ? null : ownerOf(target.file);
-    const edge: Edge = {
+    const direct: Edge = {
       file: from.file ?? '',
       line: 1,
       column: 1,
@@ -126,12 +131,17 @@ export function checkSymbol(
       toLayer: owner?.name ?? null,
       external: owner === null ? (target.module ?? 'unknown') : null,
     };
+    // As for an edge of `check`: a use of an accepted override counts for the replaced layer.
+    const moved = result.redirect?.(direct);
+    const edge: Edge = { ...direct, ...moved };
     const status = edgeStatus(edge, result.config, result.layers);
     const allowed = status !== 'not-allowed' && status !== 'not-exposed';
-    return { edge, owner, status, allowed };
+    const used = moved ? (layerNamed(result, moved.toLayer) ?? owner) : owner;
+    return { edge, owner: used, status, allowed };
   });
   // A use of a component depends on each of its files, so the first file that is not allowed decides.
-  return checks.find(check => !check.allowed) ?? checks[0];
+  const decides = checks.find(check => !check.allowed) ?? checks[0];
+  return { ...decides, edges: checks.map(check => check.edge) };
 }
 
 export function reasonOf({ status, edge }: SymbolCheck, result: AnalyzeResult): string {

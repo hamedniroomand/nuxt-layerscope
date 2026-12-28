@@ -65,11 +65,15 @@ Read `rule`, `file`, `symbol`, `fromLayer`, `toLayer` and `suggestion` of each f
 4. **Leave it** when `suggestion` says `leave`: layerscope has no fix. Read `message`. Report a
    cycle instead of moving files around it.
 
+A `shadowed-*` finding: rename the file when the override is an accident. When it is intended, ask
+the user about `overrides`.
+
 ## Ask the user first
 
 Never do one of these only to get a green check. Each one needs a yes from the user:
 
-- A change to `allow`, `expose`, `rules`, `globals` or `ignore`, in the config or in `nuxt.config`.
+- A change to `allow`, `expose`, `overrides`, `overridable`, `rules`, `globals` or `ignore`, in the
+  config or in `nuxt.config`.
 - A change to the baseline file, also with `npx nuxt-layerscope check --update-baseline`.
 - `npx nuxt-layerscope fix --apply --allow-dirty`. It skips the git checks that let you undo a move.
 - `npx nuxt-layerscope init --force`. It writes a new `allow` list for every layer.

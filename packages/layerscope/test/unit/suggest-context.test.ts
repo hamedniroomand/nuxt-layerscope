@@ -31,6 +31,14 @@ describe('suggestion context', () => {
     expect(context.edgesFrom.get(shopFile)).toEqual([edges[2]]);
   });
 
+  it('counts a use of an accepted override for the winner too', () => {
+    const winner = '/app/layers/brand/a.ts';
+    const moved = makeEdge({ winner });
+    const { usesOf } = createContext([], [moved], [], {}, '/app');
+    expect(usesOf.get(winner)).toEqual([moved]);
+    expect(usesOf.get(shopFile)).toEqual([moved]);
+  });
+
   it('counts findings by target file and by layer pair', () => {
     expect(context.findingsAt.get(shopFile)).toBe(3);
     expect(context.findingsFor.get(pairKey('web', 'shop'))).toBe(2);

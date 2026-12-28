@@ -7,7 +7,9 @@ import { TOOLS } from '#src/mcp/tools/index.ts';
  * renamed one cannot stay in the skill.
  */
 const TERMS = new Set([
-  ...'allow expose rules globals ignore layerscope import error'.split(' '),
+  ...'allow expose overrides overridable shadowed-* rules globals ignore layerscope import error'.split(
+    ' ',
+  ),
   ...'rule file symbol fromLayer toLayer suggestion message'.split(' '),
   ...'status allowed not-allowed not-exposed move leave shared check 0 1 2 layerscope.config.ts nuxt.config'.split(
     ' ',

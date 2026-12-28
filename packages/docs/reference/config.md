@@ -57,7 +57,7 @@ registry. Setting `layers`, `rules`, `ignore`, `globals` or `typeImports` both t
 
 ## `layers`
 
-- Type: `Record<string, { allow?: (string | { layer: string; only: string[] })[]; expose?: string[]; path?: string; source?: string }>`
+- Type: `Record<string, { allow?: (string | { layer: string; only: string[] })[]; expose?: string[]; overrides?: string[]; overridable?: string[]; path?: string; source?: string }>`
 
 Keys are [layer names](../guide/layers#layer-names). Every key and every name in an `allow` list
 must be a layer of the project, otherwise layerscope exits with `2` and lists the known names.
@@ -157,9 +157,61 @@ before, and uses inside the layer are never findings. `expose: []` makes nothing
 (`only` narrows it) and public through `expose` of the used layer. An `only` entry cannot reach a
 symbol that the layer keeps internal: the layer that owns the code decides what is public.
 
+### `overrides` and `overridable`
+
+An override can be the design: a brand layer replaces the header of the base layer. These keys say
+so, and the [`shadowed-*` rules](./rules#shadowed-component) do not report it.
+
+- `overrides`: what this layer replaces on purpose. The layer that does it says it, as with `allow`.
+- `overridable`: what other layers may replace in this layer. The layer that owns the code decides,
+  as with `expose`.
+
+```ts [layerscope.config.ts]
+layers: {
+  base: { overridable: ['AppHeader', 'app/layouts/**'] }, // others may replace these
+  brand: { allow: ['base'], overrides: ['AppHeader', 'AppFooter'] }, // brand replaces these
+}
+```
+
+Both keys apply to all the `shadowed-*` rules. The owner has the last word:
+
+| `overridable` of the replaced layer | `overrides` of the winner lists it | Result                                                             |
+| ----------------------------------- | ---------------------------------- | ------------------------------------------------------------------ |
+| not set                             | no                                 | reported                                                           |
+| not set                             | yes                                | accepted                                                           |
+| lists it                            | yes or no                          | accepted                                                           |
+| set, does not list it               | yes or no                          | reported, with `layer "base" does not let other layers replace it` |
+
+`overridable: []` means that nothing may be replaced. Both keys take
+[names and globs](#names-and-globs). A glob matches the path of the file in the layer that has the
+key. Pages and server routes have no name, so they need a glob, such as
+`app/pages/cart/index.vue` or `server/api/hello.get.ts`. `root` can have both keys. The keys say
+nothing about a winner that no layer owns, such as a library.
+
+**A use of an accepted override counts for the replaced layer.** Say that `root` replaces
+`BaseButton` of `shared`, and `shop` may use `shared` only. Then `<BaseButton>` in `shop` counts as
+a use of `shared`: it is no [`layer-boundary`](./rules#layer-boundary) finding and it adds no
+[cycle](./rules#layer-cycle). `check`, `graph`, `why`, `fix`, `unused`, DevTools, the MCP server and
+the ESLint plugin all see it this way. It works for components, auto-imports, and the layouts and
+route middleware that code names.
+
+- When more than one layer has a replaced file, the use goes to the layer with the highest priority
+  that the using layer may use. A layer that has a replaced file itself uses its own.
+- When the using layer may use none of them, the use goes to the winner, as without the keys.
+- The layer of the winner always uses the winner.
+- An import of a file by its path is a use of that file. It does not change.
+
+For `unused`, such a use counts for both files.
+
+An `overrides` entry that replaces nothing gives a note in a full check, for example after the base
+layer renamed its file. It is a note, not a finding, so it does not fail the run.
+
+The keys need the registry of the [Nuxt module](../guide/nuxt-module), as the rules do. Without it
+they do nothing.
+
 ### Names and globs
 
-Entries of `expose` and `only` are names or globs.
+Entries of `expose`, `only`, `overrides` and `overridable` are names or globs.
 
 - A **name** is an identifier. It matches an auto-import or a Nitro server util by name, and a
   component by its PascalCase name, without a `Lazy` prefix: `CartSummary` also covers
