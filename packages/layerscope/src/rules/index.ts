@@ -10,6 +10,8 @@ import { cycleFindings } from './layer-cycle.ts';
 import { edgeFindings } from './layer-rules.ts';
 import { shadowedFileFindings, shadowedFindings } from './shadowed.ts';
 
+export { replacedFileCounts } from './shadowed.ts';
+
 export interface RuleInput {
   edges: Edge[];
   /** Found while analyzing files. */

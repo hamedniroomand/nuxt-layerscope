@@ -233,6 +233,11 @@ export interface AnalyzeResult {
   /** File the symbols were read from. */
   sourceFile: string;
   layers: Layer[];
+  /**
+   * How many files of other layers each layer overrides, by layer name; a layer that overrides
+   * none is left out. Missing without the registry.
+   */
+  replacedFiles?: Map<string, number>;
   files: string[];
   edges: Edge[];
   findings: Finding[];

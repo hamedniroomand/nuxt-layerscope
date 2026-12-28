@@ -13,9 +13,11 @@ layerscope <command> [options]
 | [`drift [root]`](#layerscope-drift)      | Say how many errors the code adds and fixes                                                |
 | [`fix [root]`](#layerscope-fix)          | Print or make the file moves that fix boundary findings (only moves, no other suggestions) |
 | [`check [root]`](#layerscope-check)      | Check layer boundaries, including auto-imports                                             |
+| [`layers [root]`](#layerscope-layers)    | List the layers, highest priority first                                                    |
 | [`why <symbol> [root]`](#layerscope-why) | List every use of a symbol and the layers it crosses                                       |
 | [`graph [root]`](#layerscope-graph)      | Print the dependency graph between layers or files                                         |
 | [`unused [root]`](#layerscope-unused)    | List components and auto-imports nothing references                                        |
+| [`mcp [root]`](#layerscope-mcp)          | Start an MCP server for coding assistants                                                  |
 
 `root` is the Nuxt project root and defaults to the current directory. `layerscope --help` and
 `layerscope <command> --help` print the options.
@@ -286,6 +288,83 @@ If the project is not in git, the lists are the only record of the changes.
 Use `--dry-run` or `--apply`, not both and not none. `--dry-run` moves nothing. Findings that
 the baseline accepts are skipped, as in `check`. Options: `--baseline`, `--config`, `--prepare`,
 `--source`, `--verbose` and, with `--apply`, `--allow-dirty`.
+
+## `layerscope layers`
+
+```bash
+layerscope layers [root] [options]
+```
+
+Lists the layers in the order that Nuxt gives, highest priority first: when two layers define the
+same name, the first one wins. In the [example project](https://github.com/hamedniroomand/nuxt-layerscope/tree/main/examples/shop):
+
+```text
+Highest priority first: when two layers define the same name, the first one wins.
+
+  #  layer   root           from     files  may use       exposes  replaces
+  1  root    .              project      3  every layer   all      0
+  2  shop    layers/shop    layers/      5  shared        all      0
+  3  shared  layers/shared  layers/      3  nothing       all      0
+  4  auth    layers/auth    layers/      4  shared        all      0
+  5  admin   layers/admin   layers/      4  shared, auth  all      0
+
+Preset: layered (base: shared)
+```
+
+| Column     | Meaning                                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `#`        | The priority. `1` is the highest                                                                                             |
+| `root`     | The layer root, relative to the project root                                                                                 |
+| `from`     | `project`, `layers/` (in the `layers/` dir), `extends` (a local or workspace dir), `package` (in `node_modules`) or `remote` |
+| `files`    | The files of the layer that `check` reads. `0` for a layer in `node_modules`                                                 |
+| `may use`  | The [`allow`](./config#allow) list after the preset. `every layer` without a list, `nothing` for an empty one                |
+| `exposes`  | The [`expose`](./config#expose) list: `all` without one                                                                      |
+| `replaces` | The number of files of other layers that this layer overrides, as the `shadowed-*` rules see them. `-` without the registry  |
+
+`replaces` also counts a file when its `shadowed-*` rule is off. A remote layer is a git or other
+remote `extends` source that `c12` cloned.
+
+For server utils that Nitro auto-imports, the order in this list does not always say which file
+wins: it depends on the Nuxt version. See
+[`shadowed-auto-import`](./rules#shadowed-auto-import).
+
+| Option              | Default               | Description                        |
+| ------------------- | --------------------- | ---------------------------------- |
+| `--format <format>` | `text`                | `text` or `json`                   |
+| `--config <file>`   | `layerscope.config.*` | Config file, relative to the root  |
+| `--prepare`         |                       | Run `nuxi prepare` first           |
+| `--source <source>` | `auto`                | [Symbol source](#source)           |
+| `--verbose`         |                       | Print where symbols were read from |
+
+The command only reports: it exits `0`, or `2` for a config or input problem.
+
+`--format json` gives the same data as the `layers` tool of the
+[MCP server](../guide/coding-tools#mcp-server):
+
+```json
+{
+  "layers": [
+    {
+      "priority": 2,
+      "name": "shop",
+      "root": "layers/shop",
+      "from": "layers/",
+      "files": 5,
+      "refsIn": 2,
+      "refsOut": 5,
+      "allow": [{ "layer": "shared" }],
+      "expose": null,
+      "replaces": 0
+    }
+  ],
+  "preset": { "name": "layered", "base": ["shared"] },
+  "rules": { "layer-boundary": "error" }
+}
+```
+
+`refsIn` and `refsOut` count the references that other layers make into the layer, and that the
+layer makes into other layers. `allow`, `expose`, `preset` and `replaces` can be `null`. `rules`
+has the severity of every rule; the example shows one.
 
 ## `layerscope why`
 

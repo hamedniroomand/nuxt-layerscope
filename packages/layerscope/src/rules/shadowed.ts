@@ -2,7 +2,7 @@ import { statSync } from 'node:fs';
 
 import { isAbsolute } from 'pathe';
 
-import { ruleSeverity } from '#src/config/rules.ts';
+import { REGISTRY_ONLY_RULES, ruleSeverity } from '#src/config/rules.ts';
 import type { OwnerLookup } from '#src/nuxt/owner.ts';
 import type { Registry, ShadowedFile, ShadowedPage } from '#src/registry/schema.ts';
 import type { Finding, LayerscopeConfig, RuleName } from '#src/types.ts';
@@ -161,4 +161,24 @@ export function shadowedFileFindings(
       config,
     ),
   ];
+}
+
+/**
+ * How many files of other layers each layer overrides: what the shadowed rules report, whatever
+ * severity the config gives them. A file that is in two lists counts once.
+ */
+export function replacedFileCounts(registry: Registry, ownerOf: OwnerLookup): Map<string, number> {
+  const all: LayerscopeConfig = {
+    rules: Object.fromEntries(REGISTRY_ONLY_RULES.map(rule => [rule, 'warn'])),
+  };
+  const files = new Map<string, Set<string>>();
+  for (const { fromLayer, toLayer, file } of [
+    ...shadowedFindings(registry, ownerOf, all),
+    ...shadowedFileFindings(registry, ownerOf, all),
+  ]) {
+    if (toLayer !== null && toLayer !== fromLayer) {
+      files.set(toLayer, (files.get(toLayer) ?? new Set()).add(file));
+    }
+  }
+  return new Map([...files].map(([layer, replaced]) => [layer, replaced.size]));
 }
