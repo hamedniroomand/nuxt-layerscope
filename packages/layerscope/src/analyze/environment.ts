@@ -125,6 +125,6 @@ export async function loadEnvironment(options: EnvironmentOptions): Promise<Envi
     buildDir,
     layers,
     isNuxtIgnored,
-    env: createAnalysisEnv(table, ownerOf, buildDir, config, layers),
+    env: createAnalysisEnv({ table, registry, ownerOf, buildDir, config, layers }),
   };
 }

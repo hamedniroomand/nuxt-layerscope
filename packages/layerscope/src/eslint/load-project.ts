@@ -2,7 +2,7 @@ import { resolve } from 'pathe';
 
 import { createAnalysisEnv } from '#src/analyze/analysis-env.ts';
 import type { AnalysisEnv } from '#src/analyze/file-analysis.ts';
-import { effectiveConfig } from '#src/config/effective.ts';
+import { applyPreset, effectiveConfig } from '#src/config/effective.ts';
 import { loadConfigSync } from '#src/config/load.ts';
 import { nameLayers } from '#src/nuxt/layers.ts';
 import { createOwnerLookup } from '#src/nuxt/owner.ts';
@@ -43,6 +43,15 @@ export function loadProject(rootDir: string): ProjectLoad {
       'unresolved-reference': 'warn',
     },
   };
-  const env = createAnalysisEnv(table, createOwnerLookup(layers), buildDir, lintConfig, layers);
+  const env = createAnalysisEnv({
+    table,
+    registry: read.registry,
+    ownerOf: createOwnerLookup(layers),
+    buildDir,
+    config: lintConfig,
+    layers,
+    // `check` picks the replaced file of a use with the preset, so the lint rules do too.
+    overrideConfig: applyPreset(lintConfig, layers),
+  });
   return { ok: true, project: { rootDir, config: lintConfig, env, layers } };
 }

@@ -71,7 +71,8 @@ JSON findings carry `target` (the file the symbol resolves to) and, for `layer-b
 Writes `layerscope.config.ts` with every layer and the smallest `allow` map the project passes with,
 and prints each allowed edge, how many references could not be resolved, and how many parts of files
 it could not read. `--baseline` also accepts the remaining findings, `--dry-run` writes nothing and
-`--force` replaces an existing config. It keeps the old keys, and the `expose`, `path` and `source`
+`--force` replaces an existing config. It keeps the old keys, and the `expose`, `overrides`,
+`overridable`, `path` and `source`
 of each layer, and writes a new `allow` list for each layer. Delete the edges you consider mistakes,
 then run `check`.
 
@@ -322,6 +323,9 @@ module records them on `nuxi prepare`, `dev` and `build`; use one place or the o
 
 ## Rules
 
+- An override that is intended is not a finding: list it in `overrides` of the layer that replaces,
+  or in `overridable` of the layer that owns the file. A use of the name then counts for the
+  replaced layer. Both need the module.
 - `layer-boundary`: a file depends on a layer its own layer does not `allow`. This covers
   auto-imported composables and utils, components (including `Lazy*`), Nitro server utils and
   explicit imports (`#layers/...`, `~/...`, relative paths and the package name of a layer, for

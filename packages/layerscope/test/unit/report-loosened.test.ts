@@ -30,6 +30,8 @@ describe('loosenedBlock', () => {
       item('allow', 'shop', ['shared'], null),
       item('expose', 'shop', null, 'useX'),
       item('expose', 'shop', ['a'], null),
+      item('overrides', 'brand', null, 'AppHeader'),
+      item('overridable', 'base', ['a'], null),
       item('globals', null, null, 'useY'),
       item('typeImports', null, 'check', 'ignore'),
     ]);
@@ -40,6 +42,8 @@ describe('loosenedBlock', () => {
       '  allow      shop: no "allow" list, was [shared]',
       '  expose     shop → useX',
       '  expose     shop: no "expose" list, was [a]',
+      '  overrides  brand → AppHeader',
+      '  overridable base: no "overridable" list, was [a]',
       '  globals    useY',
       '  typeImports check → ignore',
     ]);

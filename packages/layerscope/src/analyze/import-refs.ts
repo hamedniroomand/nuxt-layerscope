@@ -1,9 +1,11 @@
 import type { AliasMap } from '#src/nuxt/aliases.ts';
+import type { OwnerLookup } from '#src/nuxt/owner.ts';
 import type { SymbolTable, SymbolTarget } from '#src/nuxt/symbols.ts';
 import type { LayerPackages } from '#src/resolve/layer-package.ts';
 import { resolveSpecifier } from '#src/resolve/specifier.ts';
+import type { Overrides, Use } from '#src/rules/overrides.ts';
 import type { ImportRef } from '#src/scan/types.ts';
-import type { Context } from '#src/types.ts';
+import type { Context, Edge } from '#src/types.ts';
 
 export interface ImportTarget {
   to: string | null;
@@ -14,6 +16,25 @@ export interface ImportTarget {
 /** The target of an edge to the file of a symbol. */
 export function edgeTarget({ file, module }: SymbolTarget): ImportTarget {
   return { to: file, external: module };
+}
+
+/**
+ * Where a use of `target` goes: the file, its layer, or the package. This is the one place that
+ * gives an edge its target, so an accepted override moves the use for every reader of the edges.
+ */
+export function locateUse(
+  env: { ownerOf: OwnerLookup; overrides: Overrides },
+  use: Pick<Use, 'kind' | 'symbol' | 'fromLayer'>,
+  target: ImportTarget,
+): Pick<Edge, 'to' | 'toLayer' | 'external' | 'winner'> {
+  // Ownership first: a layer installed from npm owns its files under node_modules.
+  const layer = target.to === null ? null : env.ownerOf(target.to);
+  if (layer === null) {
+    const to = target.external === null ? target.to : null;
+    return { to, toLayer: null, external: target.external ?? 'unknown' };
+  }
+  const found = { to: target.to, toLayer: layer.name };
+  return { ...(env.overrides.redirect({ ...use, ...found }) ?? found), external: null };
 }
 
 export type ImportOutcome =

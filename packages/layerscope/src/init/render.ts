@@ -109,7 +109,7 @@ function keptLines(kept: OldConfig | undefined): string[] {
 /**
  * `buildDir` is written only when it is not `.nuxt`, so `check` reads the same directory. `kept` is
  * the old config: its keys other than `layers` and `buildDir` come first, with the same values.
- * Each layer in `layers` keeps its old `expose`, `path` and `source`.
+ * Each layer in `layers` keeps its old `expose`, `overrides`, `overridable`, `path` and `source`.
  */
 export function renderConfig(
   layers: string[],

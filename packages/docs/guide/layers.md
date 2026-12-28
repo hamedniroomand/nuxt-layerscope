@@ -198,3 +198,6 @@ override each other, which one wins depends on your Nuxt version. The
 [`shadowed-auto-import`](../reference/rules#shadowed-auto-import) rules make such overrides
 visible.
 :::
+
+When an override is intended, declare it with
+[`overrides` or `overridable`](../reference/config#overrides-and-overridable).

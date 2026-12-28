@@ -42,7 +42,7 @@ export function planLayer(result: AnalyzeResult, target: Layer, files: string[])
     inLayer.map(({ from, virtual }) => [from, { layer: target.name, file: virtual ?? from }]),
   );
   const moved = new Set(moves.keys());
-  const uses = projectUses(result);
+  const uses = projectUses(result, moved);
   const order = [...result.layers, target].map(layer => layer.name);
   return {
     layer: { name: target.name, path: `layers/${target.name}` },
@@ -50,7 +50,7 @@ export function planLayer(result: AnalyzeResult, target: Layer, files: string[])
     ...crossingsOf(uses, moves, target.name, order),
     takeToo: takeToo([...moved], allUses(uses), result, target),
     imports: planImports(allUses(uses), placements, result, target),
-    ...planConfig({ result, target, before: uses.checked, after: afterAll(uses.checked, moves) }),
+    ...planConfig({ result, target, before: result.edges, after: afterAll(uses.checked, moves) }),
     conflicts: nameConflicts(placements, result, target),
     ...uncertain(result, moved),
   };

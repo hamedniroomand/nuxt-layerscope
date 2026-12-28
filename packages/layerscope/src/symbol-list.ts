@@ -29,6 +29,11 @@ export interface SymbolRow {
   layer: string;
   /** Relative to the project root. A component can have more than one file. */
   files: string[];
+  /**
+   * Set with `from` when the use counts for files that an accepted override replaces, which are
+   * then in `files`: the files that Nuxt runs.
+   */
+  winners?: string[];
   /** Places that use it, as `why` counts them. */
   uses: number;
   /** Set with `from`: the answer of `can_use`. */
@@ -102,13 +107,17 @@ function candidates(result: AnalyzeResult, from: From | undefined): Candidate[] 
   ];
 }
 
+/** The uses of each file. A use of an accepted override is a use of two: Nuxt runs the winner. */
 function edgesByTarget(edges: Edge[]): Map<string, Edge[]> {
   const byTarget = new Map<string, Edge[]>();
   for (const edge of edges) {
-    if (edge.to !== null) {
-      const list = byTarget.get(edge.to);
+    for (const file of [edge.to, edge.winner ?? null]) {
+      if (file === null) {
+        continue;
+      }
+      const list = byTarget.get(file);
       if (list === undefined) {
-        byTarget.set(edge.to, [edge]);
+        byTarget.set(file, [edge]);
       } else {
         list.push(edge);
       }
@@ -139,12 +148,18 @@ function toRow(candidate: Candidate, { result, from, ownerOf, edges }: Lookups):
   }
   const check = from === undefined ? undefined : checkSymbol(name, candidate, from, result);
   const layer = check?.owner ?? ownerOf(owned[0]);
+  // The files that the use of `from` counts for, which an accepted override can change.
+  const used =
+    check === undefined ? owned : [...new Set(check.edges.flatMap(edge => edge.to ?? []))];
+  const winners = check?.edges.flatMap(edge => edge.winner ?? []) ?? [];
+  const shown = (files: string[]): string[] => files.map(file => relative(result.rootDir, file));
   return {
     name,
     kind,
     layer: layer?.name ?? '',
-    files: owned.map(file => relative(result.rootDir, file)),
-    uses: countUses(name, owned, edges),
+    files: shown(used),
+    ...(winners.length === 0 ? {} : { winners: shown([...new Set(winners)]) }),
+    uses: countUses(name, used, edges),
     ...(check === undefined ? {} : { status: check.status, allowed: check.allowed }),
   };
 }
@@ -153,7 +168,8 @@ function toRow(candidate: Candidate, { result, from, ownerOf, edges }: Lookups):
 function matcher(search: string): (row: SymbolRow) => boolean {
   const words = search.toLowerCase().split(/\s+/u);
   return row => {
-    const texts = [row.name, ...row.files].map(text => text.toLowerCase());
+    const paths = [...row.files, ...(row.winners ?? [])];
+    const texts = [row.name, ...paths].map(text => text.toLowerCase());
     return words.every(word => texts.some(text => text.includes(word)));
   };
 }

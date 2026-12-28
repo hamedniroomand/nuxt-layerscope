@@ -1,4 +1,5 @@
 import type { SymbolTable } from './nuxt/symbols.ts';
+import type { Overrides } from './rules/overrides.ts';
 
 export type Severity = 'off' | 'warn' | 'error';
 
@@ -61,6 +62,11 @@ export interface Edge extends Reference {
   /** `null` when the target is outside every layer. */
   to: string | null;
   toLayer: string | null;
+  /**
+   * Set when the use counts for a file that an accepted override replaces: the file that Nuxt
+   * uses. `to` is then the replaced file.
+   */
+  winner?: string;
   /** Package or virtual module name for targets outside every layer. */
   external: string | null;
   /** `import` edges: the names the statement imports, with `default` and `*` as written. */
@@ -137,6 +143,10 @@ export interface LayerRule {
   allow?: AllowEntry[];
   /** What other layers may use of this layer: names or globs. Without it, all of it is public. */
   expose?: string[];
+  /** What this layer replaces in other layers on purpose: names or globs. */
+  overrides?: string[];
+  /** What other layers may replace: names or globs. Without it, `overrides` of the winner decides. */
+  overridable?: string[];
   /** Layer root relative to the project root; names a layer or declares it without @nuxt/kit. */
   path?: string;
   /** The `extends` source of a remote layer (`github:org/repo`); names the layer c12 cloned from it. */
@@ -248,6 +258,11 @@ export interface AnalyzeResult {
    * layouts and the named route middleware.
    */
   symbols: SymbolTable;
+  /**
+   * Where a use of a symbol goes when it is the winner of an accepted override; `null` when it
+   * stays. `edges` already have it: it is for callers that build a use from `symbols`.
+   */
+  redirect?: Overrides['redirect'];
   /**
    * Files rendering a component chosen at runtime (`<component :is>`, `<NuxtIsland :name>`,
    * `resolveComponent(x)` or `resolveDynamicComponent(x)`).

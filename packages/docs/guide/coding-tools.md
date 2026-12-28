@@ -84,8 +84,8 @@ The full shape is in [Output formats](../reference/output#json).
 2. **Ask before changing `allow`.** Adding a layer to `allow` accepts a new dependency between
    layers. A scoped entry (`{ layer: 'web', only: ['useCart'] }`) accepts only the names that it
    lists. Both are design decisions, so make them only when the user has said the dependency is
-   intended. Never loosen `allow`, add `globals`, change `rules` or edit the baseline just to get
-   a green run.
+   intended. Never loosen `allow`, add `globals` or `overrides`, change `rules` or edit the baseline
+   just to get a green run.
 3. **Expose it** when a suggestion says `expose`: add the entry to `expose` of the layer that owns
    the symbol. Do this only when the symbol is meant to be public.
 4. **Leave it** when a suggestion says `leave`: layerscope has no fix. Read the message. For a

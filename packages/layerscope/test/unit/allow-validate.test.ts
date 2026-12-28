@@ -55,3 +55,16 @@ describe('validateConfig for allow and expose', () => {
     }).toThrow(message);
   });
 });
+
+describe('validateConfig for overrides and overridable', () => {
+  it.each([
+    ['overrides that is not an array', { overrides: 'a' }, 'overrides must be an array'],
+    ['overridable with a number', { overridable: [1] }, 'overridable must be an array'],
+    ['an empty overrides entry', { overrides: [''] }, 'overrides must not hold an empty entry'],
+    ['a blank entry', { overridable: [' '] }, 'overridable must not hold an empty entry'],
+  ])('rejects %s', (_, rule, message) => {
+    expect(() => {
+      check({ admin: rule });
+    }).toThrow(message);
+  });
+});

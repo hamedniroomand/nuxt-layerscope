@@ -43,12 +43,12 @@ for the usual shape: shared code in root, and feature layers that use only root.
 under such a preset, so it fits only when root uses no other layer. When a plain preset
 fits, `init` suggests it, because it is stricter.
 
-| Option            | Default               | Description                                                                                                                                                                                  |
-| ----------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--config <file>` | `layerscope.config.*` | Where to write the config, relative to the root. By default, the existing config file, or `layerscope.config.ts` when there is none                                                          |
-| `--baseline`      |                       | Also write a baseline with the findings still reported: the file that the `baseline` key of the config names, else `layerscope-baseline.json`                                                |
-| `--force`         |                       | Replace the existing config file or baseline. The new config keeps the keys of the old one, and the `expose`, `path` and `source` of each layer. It writes a new `allow` list for each layer |
-| `--dry-run`       |                       | Print the proposal and write nothing                                                                                                                                                         |
+| Option            | Default               | Description                                                                                                                                                                                                              |
+| ----------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--config <file>` | `layerscope.config.*` | Where to write the config, relative to the root. By default, the existing config file, or `layerscope.config.ts` when there is none                                                                                      |
+| `--baseline`      |                       | Also write a baseline with the findings still reported: the file that the `baseline` key of the config names, else `layerscope-baseline.json`                                                                            |
+| `--force`         |                       | Replace the existing config file or baseline. The new config keeps the keys of the old one, and the `expose`, `overrides`, `overridable`, `path` and `source` of each layer. It writes a new `allow` list for each layer |
+| `--dry-run`       |                       | Print the proposal and write nothing                                                                                                                                                                                     |
 
 Also takes `--prepare`, `--source` and `--verbose`. Without `--force`, `init` exits `2` when a
 config already exists, or a baseline with `--baseline`.
@@ -57,12 +57,12 @@ With `--force`, `init` writes a new `allow` list for each layer. It keeps the ot
 config, such as `baseline`, `rules` and `ignore`. It keeps their values, not the comments or the
 code that made them. A value that is not plain data, such as a function or a RegExp, stops
 `init --force` with an error. Remove that key, then run init again. `init` keeps the `expose`,
-`path` and `source` keys of each old layer that has them. `init` uses these keys in its analysis. So
-it names the layers as `check` does. The baseline has the findings that `expose` causes. When a
-layer in the old config has one of these keys and `init` cannot find that layer, `init` stops and
-writes nothing. Remove or fix that entry, and run `init` again. An old layer entry that has none of
-these keys, for example one that has only `allow`, is not kept. When the old config does not load,
-`init` replaces it and prints a note.
+`overrides`, `overridable`, `path` and `source` keys of each old layer that has them. `init` uses
+these keys in its analysis. So it names the layers as `check` does. The baseline has the findings
+that `expose` causes. When a layer in the old config has one of these keys and `init` cannot find
+that layer, `init` stops and writes nothing. Remove or fix that entry, and run `init` again. An old
+layer entry that has none of these keys, for example one that has only `allow`, is not kept. When
+the old config does not load, `init` replaces it and prints a note.
 
 With `--force`, `init` replaces the config file that exists, whatever its name. Without `--config`,
 it does not write a second config.
@@ -79,7 +79,7 @@ is not `.nuxt`, the new config sets `buildDir`, so `check` reads the same place.
 `init` also exits `2` when the `layerscope` key of `nuxt.config` sets options, and it names the keys.
 It reads the data that Nuxt recorded in the build directory. After you move the keys to `layerscope.config.ts`
 and remove the key, run `layerscope init --prepare --dry-run` and copy the layers and edges you
-need. `init --force --prepare` keeps the keys that you moved, and the `expose`, `path` and `source`
+need. `init --force --prepare` keeps the keys that you moved, and the `expose`, `overrides`, `overridable`, `path` and `source`
 of each layer. It writes a new `allow` list for each layer.
 
 With `--source auto` (the default), `init` prints a note on stderr after the summary when it finds
@@ -237,6 +237,8 @@ so a new entry is listed also when a wildcard already covers it. These changes a
 | ------------- | ------------------------------------------------------------------------------------------- |
 | `allow`       | A layer may use more of another layer (not allowed → `only` → allowed), or it lost its list |
 | `expose`      | A list has a new entry, or the list is gone                                                 |
+| `overrides`   | A new entry                                                                                 |
+| `overridable` | A new entry, also in a new list, or the list is gone                                        |
 | `rules`       | A rule goes from `error` to `warn` or `off`, or from `warn` to `off`                        |
 | `globals`     | A new entry                                                                                 |
 | `ignore`      | A new entry                                                                                 |
@@ -378,7 +380,8 @@ Preset: layered (base: shared)
 | `exposes`  | The [`expose`](./config#expose) list: `all` without one                                                                      |
 | `replaces` | The number of files of other layers that this layer overrides, as the `shadowed-*` rules see them. `-` without the registry  |
 
-`replaces` also counts a file when its `shadowed-*` rule is off. A remote layer is a git or other
+`replaces` also counts a file when its `shadowed-*` rule is off, or when `overrides` or
+`overridable` accepts it. A remote layer is a git or other
 remote `extends` source that `c12` cloned.
 
 For server utils that Nitro auto-imports, the order in this list does not always say which file
@@ -449,7 +452,11 @@ layerscope symbols --search cart --from admin
 - A component with a `.client` and a `.server` file is one symbol with two files. An overridden
   symbol is listed with the file that Nuxt uses. A name that means another file in the app than in
   the server has a row for each file.
-- `uses` is the number of places that [`why`](#layerscope-why) lists for the symbol.
+- `uses` is the number of places that [`why`](#layerscope-why) lists for the files of the row.
+- A use of an [accepted override](./config#overrides-and-overridable) counts for the replaced
+  file. With `--from`, the row then has the layer and the file that this use counts for, and the
+  file that Nuxt runs is in `winners` (in text: `Nuxt runs ...`). Without `--from`, the row is the
+  file that Nuxt runs, and `uses` counts these uses too.
 - The allowed symbols come first, then the ones with more uses, then by name. Symbols that are not
   allowed are listed too: they exist, so do not write a copy.
 
@@ -529,6 +536,8 @@ layerscope plan cart app/components/cart app/composables/useCart.ts
   layers that you have. For these layers it shows only the keys that change. It can accept a dependency that `check` reports today, and the plan says so.
   It covers [`layer-boundary`](./rules#layer-boundary) and [`layer-internal`](./rules#layer-internal),
   not `layer-cycle`.
+- When a moved file is an [intended override](./config#overrides-and-overridable), move its
+  `overrides` entry to the new layer by hand. The plan lists the file under "Name conflicts".
 - The plan ends with what it cannot see: files with dynamic imports, references that do not resolve,
   components chosen at runtime, and uses by `runtimeConfig` keys, `useNuxtApp().$x`, CSS and i18n
   keys. Asset paths in templates and styles, such as `~/assets/logo.png`, are not read either.

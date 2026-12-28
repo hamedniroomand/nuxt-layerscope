@@ -53,10 +53,13 @@ function collectUses(edges: Edge[]): Uses {
       (edge.kind === 'import' && virtual === null) ||
       edge.kind === 'layout' ||
       edge.kind === 'middleware';
-    if (wholeFile) {
-      uses.files.add(edge.to);
-    } else {
-      uses.symbols.add(symbolKey(edge.to, virtual?.[1] ?? edge.symbol));
+    // A use of an accepted override counts for two files: Nuxt still runs the winner.
+    for (const file of edge.winner === undefined ? [edge.to] : [edge.to, edge.winner]) {
+      if (wholeFile) {
+        uses.files.add(file);
+      } else {
+        uses.symbols.add(symbolKey(file, virtual?.[1] ?? edge.symbol));
+      }
     }
   }
   return uses;

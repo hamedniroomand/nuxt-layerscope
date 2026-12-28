@@ -124,3 +124,16 @@ export function writeTextFile(file: string, text: string): void {
     throw cannotWrite(file, error);
   }
 }
+
+/** Whether the file is gone. Only `ENOENT` and `ENOTDIR` mean gone: other errors are thrown. */
+export function isMissing(file: string): boolean {
+  try {
+    statSync(file);
+    return false;
+  } catch (error) {
+    if (isGone((error as NodeJS.ErrnoException).code)) {
+      return true;
+    }
+    throw error;
+  }
+}
