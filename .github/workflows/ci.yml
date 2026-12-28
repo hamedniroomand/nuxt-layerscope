@@ -43,11 +43,14 @@ jobs:
   nuxt-versions:
     name: Fixture matrix (Nuxt ${{ matrix.nuxt }})
     runs-on: ubuntu-latest
+    # Nuxt 5 is experimental: its job does not block a merge.
+    continue-on-error: ${{ matrix.nuxt == '5x' }}
     strategy:
       fail-fast: false
       matrix:
         # Latest 3.x, 4.0 and latest 4.x. Every fixture must match its expected-findings snapshot.
-        nuxt: ['^3', '~4.0.0', '^4']
+        # `5x` is the npm dist-tag of the Nuxt 5 alpha.
+        nuxt: ['^3', '~4.0.0', '^4', '5x']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -62,6 +65,11 @@ jobs:
         env:
           NUXT_RANGE: ${{ matrix.nuxt }}
         run: npm pkg set "dependencies.nuxt=$NUXT_RANGE"
+      # Nuxt 5 has Nitro as an optional peer. Without it, Nuxt makes no server part.
+      - name: Add Nitro 3 to the matrix fixture
+        if: matrix.nuxt == '5x'
+        working-directory: packages/layerscope/test/fixtures/matrix
+        run: npm pkg set "dependencies.nitro=^3.0.0-0"
       - run: vp install --no-frozen-lockfile
       - run: vp test
 

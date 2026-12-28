@@ -8,6 +8,8 @@ import { packageName } from '#src/resolve/package-name.ts';
 import type { Context } from '#src/types.ts';
 import { realPath } from '#src/utils/fs.ts';
 
+import { sourceSpecifier } from './server-types.ts';
+
 export interface SymbolTarget {
   /** Source file, when there is one; a layer that owns it wins over `module`. */
   file: string | null;
@@ -42,6 +44,8 @@ const EXPORT_CONST = /^export const ([\w$]+): (.*)$/u;
 // `  BaseButton: typeof import("../../components/BaseButton.vue")['default']`
 const INTERFACE_MEMBER = /^ {2}([\w$]+): (.*)$/u;
 const TYPEOF_IMPORT = /typeof import\((['"])(.+?)\1\)/u;
+// Nuxt 5: `typeof import('../components').LazyCard` names the lazy twin that `components.ts` makes.
+const LAZY_TWIN = /^typeof import\((['"])\.\.\/components\1\)\.Lazy([\w$]+)/u;
 // Inline Nuxt types such as `useRuntimeConfig: (event?) => ...` have no source file.
 const INLINE_TYPE: SymbolTarget = { file: null, module: 'nuxt' };
 
@@ -76,10 +80,11 @@ export function addComponent(map: ComponentMap, name: string, target: SymbolTarg
 }
 
 function toTarget(declaration: string, fromDir: string, buildDir: string): SymbolTarget {
-  const specifier = TYPEOF_IMPORT.exec(declaration)?.[2];
-  if (specifier === undefined) {
+  const written = TYPEOF_IMPORT.exec(declaration)?.[2];
+  if (written === undefined) {
     return INLINE_TYPE;
   }
+  const specifier = sourceSpecifier(written);
   const isPath = specifier.startsWith('.') || specifier.startsWith('/');
   return targetOf(isPath ? resolve(fromDir, specifier) : specifier, buildDir);
 }
@@ -128,7 +133,14 @@ export function parseComponentInterface(file: string, buildDir: string): Compone
     }
     const match = inInterface ? INTERFACE_MEMBER.exec(line) : null;
     if (match && TYPEOF_IMPORT.test(match[2])) {
-      addComponent(table, match[1], toTarget(match[2], dirname(file), buildDir));
+      // The plain members come first, so the files of the component are known.
+      const twin = LAZY_TWIN.exec(match[2]);
+      const targets = (twin === null ? undefined : table.get(twin[2])) ?? [
+        toTarget(match[2], dirname(file), buildDir),
+      ];
+      for (const target of targets) {
+        addComponent(table, match[1], target);
+      }
     }
   }
   return table;
@@ -160,6 +172,13 @@ function loadSharedImports(buildDir: string, app: SymbolMap, server: SymbolMap):
   );
 }
 
+/** Nitro writes `nitro-imports.d.ts`. Nuxt 5 writes `server-globals.d.ts`. */
+function loadServerImports(buildDir: string): SymbolMap {
+  const nitro = join(buildDir, 'types/nitro-imports.d.ts');
+  const file = existsSync(nitro) ? nitro : join(buildDir, 'types/server-globals.d.ts');
+  return parseGlobalDeclarations(file, buildDir);
+}
+
 export function loadSymbolTable(buildDir: string): SymbolTable {
   const app = join(buildDir, 'types/imports.d.ts');
   const components = existsSync(app) ? loadComponents(buildDir) : null;
@@ -168,10 +187,7 @@ export function loadSymbolTable(buildDir: string): SymbolTable {
     throw new LayerscopeError(`${missing} not found. Run "nuxi prepare" first, or pass --prepare.`);
   }
   const appImports = parseGlobalDeclarations(app, buildDir);
-  const serverImports = parseGlobalDeclarations(
-    join(buildDir, 'types/nitro-imports.d.ts'),
-    buildDir,
-  );
+  const serverImports = loadServerImports(buildDir);
   return {
     imports: {
       app: appImports,

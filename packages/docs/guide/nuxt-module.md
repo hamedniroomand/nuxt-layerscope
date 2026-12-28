@@ -48,6 +48,7 @@ It adds no code to your app and does nothing at runtime.
 | `components:extend`                                | the components Nuxt registered                                                           |
 | `imports:context`                                  | the app's auto-imports, with their source                                                |
 | Nitro's unimport context (`nitro:init`)            | the server's auto-imports                                                                |
+| Nuxt's server builder (Nuxt 5, experimental)       | the server's auto-imports, else from `.nuxt/types/server-imports.d.ts`                   |
 | `imports:dirs` and the dirs of Nitro's scan        | the auto-import dirs of the app and of the server, with the files that their scans match |
 
 See the [registry file reference](../reference/registry) for the format.

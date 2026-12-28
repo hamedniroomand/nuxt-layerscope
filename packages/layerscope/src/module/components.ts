@@ -1,3 +1,5 @@
+import { resolve } from 'pathe';
+
 import { recordedComponents } from '#src/registry/component-files.ts';
 import type {
   RegistryComponent,
@@ -6,6 +8,7 @@ import type {
 } from '#src/registry/schema.ts';
 import { compareStrings } from '#src/utils/strings.ts';
 
+import { resolveAlias } from './imports.ts';
 import type { ComponentsDir } from './nuxt.ts';
 
 // Same defaults as Nuxt's components module.
@@ -21,9 +24,10 @@ function withoutDot(extension: string): string {
 /** The component dirs with the glob that Nuxt scans them with, and the files that it matches. */
 export async function recordComponentDirs(
   dirs: ComponentsDir[],
-  extensions: string[],
+  { alias, extensions }: { alias: Record<string, string>; extensions: string[] },
 ): Promise<RegistryComponentDir[]> {
-  const jobs = dirs.map(async dir => {
+  const jobs = dirs.map(async entry => {
+    const dir = { ...entry, path: resolve(resolveAlias(entry.path, alias)) };
     const exts = (dir.extensions ?? extensions).map(ext => withoutDot(ext));
     const pattern =
       dir.pattern ?? (exts.length > 1 ? `**/*.{${exts.join(',')}}` : `**/*.${exts[0] ?? '*'}`);

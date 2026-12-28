@@ -9,6 +9,10 @@ takes about five minutes.
 
 You need Node.js 22.18 or later and Nuxt 3.12 or later, or Nuxt 4.
 
+Nuxt 5 support is experimental: it was tested with `5.0.0-alpha.1`, and a later alpha can change
+what layerscope reads. The peer range of `nuxt` does not have Nuxt 5 yet, so your package manager
+can warn about it.
+
 To see layerscope work before you set it up, try the [example project](https://github.com/hamedniroomand/nuxt-layerscope/tree/main/examples/shop). It has four layers, a baseline and one violation for each rule. [Open it in StackBlitz](https://stackblitz.com/github/hamedniroomand/nuxt-layerscope/tree/main/examples/shop).
 
 <Steps>
