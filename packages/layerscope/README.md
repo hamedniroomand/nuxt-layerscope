@@ -249,6 +249,20 @@ also served as JSON at `/__layerscope?format=json`. Turn it off with `layerscope
 With `layerscope: { devtools: { static: true } }`, `nuxi build` and `nuxi generate` also write a
 read-only copy of the tab to `/__layerscope/`, for any static host.
 
+## Coding assistants
+
+The package ships a skill for assistants that read agent skills, at
+`skills/nuxt-layerscope/SKILL.md`. It says when to run layerscope, how to fix a finding and what
+needs your yes.
+
+```bash
+npx skills sync                                   # from the installed package
+npx skills add hamedniroomand/nuxt-layerscope     # from GitHub, without an install
+```
+
+See [Coding assistants](https://layerscope.kitdev.space/guide/coding-tools) for the MCP server and
+for a check after each edit.
+
 ## Config
 
 ```ts

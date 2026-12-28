@@ -1,5 +1,5 @@
 ---
-description: How coding assistants and scripts run layerscope, read its JSON report and fix a finding without loosening the allow map.
+description: Install the layerscope agent skill, check after each edit, read the JSON report and fix a finding without loosening the allow map.
 ---
 
 # Coding assistants
@@ -8,6 +8,30 @@ layerscope is built to be driven by a script or a coding assistant as well as a 
 takes flags only and never prompts, output is stable, and the docs are available as plain text at
 [`/llms.txt`](https://layerscope.kitdev.space/llms.txt) and
 [`/llms-full.txt`](https://layerscope.kitdev.space/llms-full.txt).
+
+## Install the skill
+
+The npm package ships a skill at `skills/nuxt-layerscope/SKILL.md`. An assistant that reads
+[agent skills](https://github.com/vercel-labs/skills) loads it when it needs it. It tells the
+assistant when to run layerscope, how to fix a finding, and what needs your yes.
+
+With layerscope installed in the project, install the skill from the package:
+
+```bash
+npx skills sync
+```
+
+It links the skill of the installed version, so the skill changes when you update layerscope. Run
+`npx skills sync` again after a new install of your dependencies.
+
+For a project that runs layerscope with `npx` and does not install it, take the skill from GitHub.
+This copy is from the default branch, so it can name things that an older version does not have:
+
+```bash
+npx skills add hamedniroomand/nuxt-layerscope
+```
+
+For a tool without skills, [copy the block](#add-it-to-your-instructions) into its instructions file.
 
 ## Run the check
 
@@ -134,9 +158,63 @@ That writes the generated files in `.nuxt`. It is off by default. The rules abov
 assistant must not loosen `allow` to get a clean result, and `can_use` says to ask the user.
 `check` and `graph` cut a long answer at `limit` (50 by default, 500 at most) and say so.
 
+## Check after each edit
+
+A hook of your assistant can run `layerscope check <files>` after it edits a file. The assistant
+then reads the findings at once. The [skill](#install-the-skill) does not install a hook.
+
+This example is for Claude Code, with layerscope installed in the project. Save the script:
+
+```js [.claude/hooks/layerscope-check.mjs]
+// PostToolUse hook: checks the file that the assistant has just written.
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const file = JSON.parse(readFileSync(0, 'utf8')).tool_input?.file_path;
+if (typeof file === 'string' && /\.(?:vue|[cm]?[jt]sx?)$/.test(file)) {
+  const root = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
+  const bin = join(root, 'node_modules/nuxt-layerscope/dist/bin.mjs');
+  // The path is one argument and no shell reads it, so a strange file name cannot run a command.
+  const check = spawnSync(process.execPath, [bin, 'check', root, file], { encoding: 'utf8' });
+  if (check.status !== 0) {
+    // Exit 2 of a hook gives stderr to the assistant. `check` exits 1 for findings.
+    process.stderr.write(`${check.stdout ?? ''}${check.stderr ?? ''}`);
+    process.exitCode = 2;
+  }
+}
+```
+
+And add the hook:
+
+```json [.claude/settings.json]
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/layerscope-check.mjs\""
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+A check of some files reads only those files, and gives no fix suggestions. It does not find a use
+in a file that was not edited, so run the full `layerscope check` at the end. After the assistant
+adds or deletes a component or an auto-import file, the check can stop because the generated files
+are stale. It then says to run `nuxi prepare`. When the Nuxt project is not the folder that the
+assistant works in, change `root` in the script.
+
 ## Add it to your instructions
 
-Copy this into `AGENTS.md`, `CLAUDE.md` or the instructions file your tools read:
+For a tool without skills, copy this into `AGENTS.md`, `CLAUDE.md` or the instructions file your
+tools read:
 
 ```md
 ## Layer boundaries
